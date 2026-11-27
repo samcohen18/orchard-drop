@@ -107,8 +107,9 @@
   .themeCard.on{border-color:var(--coral);background:#fff8f6}
   .themeCard .top{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:6px}
   .themeCard .tag{font-size:12px;font-weight:600;color:#fff;background:var(--coral);border-radius:9px;padding:2px 9px}
-  .themeCard .row{display:flex;justify-content:space-between;align-items:center}
-  .themeCard .row canvas{flex:none}
+  .themeCard{overflow:hidden}
+  .themeCard .row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;align-items:center}
+  .themeCard .row canvas{width:100% !important;height:auto !important;aspect-ratio:1;max-width:26px;justify-self:center}
   .drow{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13.5px;color:var(--soft)}
   .drow button{background:var(--mint);box-shadow:none;padding:6px 12px;font-size:14px}
   #ovOnline{min-height:18px;margin-top:8px;font-size:14px}
@@ -828,7 +829,7 @@ function buildBg(){
     c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(W/2, CT+3, 196, 7, 0, 0, 7); c.fill();
   } else if(THEME.id === 'sports'){
     g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#eef7ff'); g.addColorStop(1,'#cfe6fb'); c.fillStyle = g; c.fillRect(0,0,W,H);
-    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 14; for(let x=-600; x<W; x+=64){ c.beginPath(); c.moveTo(x,600); c.lineTo(x+600,0); c.stroke(); }
+    const sg = c.createRadialGradient(W/2, 150, 0, W/2, 150, 420); sg.addColorStop(0,'rgba(255,255,255,.6)'); sg.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle = sg; c.fillRect(0,0,W,H);
     g = c.createLinearGradient(0,CT,0,H); g.addColorStop(0,'#58b862'); g.addColorStop(1,'#2f8a44'); c.fillStyle = g; c.fillRect(0,CT,W,H-CT);
     c.fillStyle = 'rgba(255,255,255,.1)'; for(let x=0; x<W; x+=60) c.fillRect(x,CT,30,H-CT);
     c.fillStyle = '#ffffff'; c.fillRect(0,CT,W,3.5);
@@ -945,7 +946,7 @@ function renderThemes(){
   const list = $('themeList'); list.textContent = '';
   THEME_ORDER.forEach(id => { const T = THEMES[id], b = document.createElement('button'); b.type = 'button'; b.className = 'themeCard' + (T === THEME ? ' on' : '');
     const top = document.createElement('div'); top.className = 'top'; top.append(cell('b', T.label)); if(T === THEME) top.append(cell('span', 'Selected', 'tag'));
-    const row = document.createElement('div'); row.className = 'row'; for(let i=0;i<RAD.length;i++) row.append(themeIcon(T, i, 21));
+    const row = document.createElement('div'); row.className = 'row'; for(let i=0;i<RAD.length;i++) row.append(themeIcon(T, i, 26));
     b.append(top, row); b.onclick = () => { if(T !== THEME){ THEME = T; applyTheme(true); } closeModal(); }; list.append(b); });
 }
 applyTheme(false);
