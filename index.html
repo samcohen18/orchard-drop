@@ -88,7 +88,9 @@
   #ad{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(20,30,45,.72);backdrop-filter:blur(4px);z-index:30;padding:12px}
   #ad.show{display:flex}
   #poster{width:min(84vw,340px,calc((100vh - 170px)*.698));transform:rotate(-1.6deg);filter:drop-shadow(0 14px 24px rgba(0,0,0,.5));animation:slam .45s cubic-bezier(.2,1.5,.4,1)}
-  #poster svg{display:block;width:100%;height:auto}
+  #poster svg{display:none;width:100%;height:auto;border-radius:5px}
+  #poster svg.cur{display:block}
+  #adTag{color:#f3e6c4;font-size:11px;letter-spacing:2px;opacity:.7;margin-bottom:-6px}
   @keyframes slam{from{transform:rotate(9deg) scale(1.7);opacity:0}}
   .adBtns{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(84vw,340px)}
   .adBtns a{display:block;width:100%;text-align:center;text-decoration:none;background:#b22234;color:#fff;font-weight:700;font-size:18px;padding:12px;border-radius:14px;box-shadow:0 4px 0 #7d1220}
@@ -137,7 +139,8 @@
     <div id="chainBox"><small>Fruit chain</small><div id="chain"></div></div>
   </div>
   <div id="ad">
-    <div id="poster"><svg viewBox="0 0 300 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Poster: Uncle Sam points at you. I want you to advertise on Orchard Drop.">
+    <div id="adTag">ADVERTISEMENT</div>
+    <div id="poster"><svg id="adSam" class="adArt" viewBox="0 0 300 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Poster: Uncle Sam points at you. I want you to advertise on Orchard Drop.">
       <defs>
         <radialGradient id="pPaper" cx="50%" cy="42%" r="75%"><stop offset="0" stop-color="#f8eccb"/><stop offset=".7" stop-color="#eedbab"/><stop offset="1" stop-color="#cfb57c"/></radialGradient>
         <filter id="pGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .08  0 0 0 .55 -.12"/><feComposite operator="in" in2="SourceGraphic"/></filter>
@@ -170,6 +173,57 @@
       <rect width="300" height="430" rx="5" fill="#000" filter="url(#pGrain)"/>
       <path d="M0,215 H300" stroke="#fff" stroke-width="1.2" opacity=".35"/><path d="M0,216.2 H300" stroke="#6b5327" stroke-width=".8" opacity=".3"/>
       <path d="M150,0 V430" stroke="#fff" stroke-width="1" opacity=".22"/><path d="M151,0 V430" stroke="#6b5327" stroke-width=".7" opacity=".2"/>
+    </svg>
+    <svg id="adPersp" class="adArt" viewBox="0 0 300 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ad for The Perspective, a free daily finance briefing for students. Headline: Student stops dropping fruit, starts dropping deal knowledge.">
+      <defs><linearGradient id="qPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#faf6ea"/><stop offset="1" stop-color="#f1ead6"/></linearGradient>
+        <linearGradient id="qArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f9d55" stop-opacity=".35"/><stop offset="1" stop-color="#1f9d55" stop-opacity="0"/></linearGradient></defs>
+      <rect width="300" height="430" fill="url(#qPaper)"/>
+      <rect width="300" height="66" fill="#0b1f3a"/>
+      <text x="150" y="36" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="27" fill="#fff">The Perspective</text>
+      <text x="150" y="54" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="8.5" letter-spacing="3" fill="#9fb6d9">MARKETS · DEALS · MACRO</text>
+      <g font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="7.5" letter-spacing="1.2" fill="#0b1f3a"><text x="20" y="82">SPECIAL FRUIT EDITION</text><text x="280" y="82" text-anchor="end">FREE · 6:30 AM ET</text></g>
+      <path d="M20,88 H280 M20,91 H280" stroke="#0b1f3a" stroke-width="1"/>
+      <g font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="25" fill="#0b1f3a"><text x="20" y="118">Student Stops</text><text x="20" y="146">Dropping Fruit,</text><text x="20" y="174">Starts Dropping</text><text x="20" y="202">Deal Knowledge</text></g>
+      <rect x="20" y="216" width="260" height="78" rx="6" fill="#fff" stroke="#d8d0b8"/>
+      <g stroke="#ece6d2" stroke-width="1"><path d="M20,242 H280 M20,268 H280"/></g>
+      <path d="M28,282 L58,274 L84,278 L112,262 L140,266 L168,248 L196,252 L224,236 L250,228 L250,294 L28,294 Z" fill="url(#qArea)"/>
+      <path d="M28,282 L58,274 L84,278 L112,262 L140,266 L168,248 L196,252 L224,236 L250,228" fill="none" stroke="#1f9d55" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="254" cy="226" r="11" fill="#48b74f" stroke="#12521f" stroke-width="2"/><path d="M249,217 q-3,9 0,18 M254,215 q3,11 0,22 M259,217 q3,9 0,18" fill="none" stroke="#12521f" stroke-width="2" opacity=".7"/>
+      <g font-family="Fredoka,system-ui,sans-serif" font-weight="600"><text x="28" y="230" font-size="7.5" letter-spacing="1" fill="#5b6780">WATERMELON FUTURES</text><text x="28" y="242" font-size="9" fill="#1f9d55">▲ ALL-TIME HIGH</text></g>
+      <g font-family="Fredoka,system-ui,sans-serif" font-size="11.5" fill="#2a3954"><text x="20" y="314">Markets, deals and macro in about three</text><text x="20" y="329">minutes, with the banks behind every deal.</text><text x="20" y="344" font-weight="600" fill="#0b1f3a">Free in your inbox every morning.</text></g>
+      <rect y="356" width="300" height="22" fill="#0b1f3a"/>
+      <text x="150" y="371" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="8" fill="#fff">BLUEBERRY <tspan fill="#5fdc8f">+2.1%</tspan>  PEACH <tspan fill="#ff8f8f">−0.4%</tspan>  COCONUT <tspan fill="#5fdc8f">+0.8%</tspan>  MELON <tspan fill="#5fdc8f">▲</tspan></text>
+      <text x="150" y="399" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="13" fill="#0b1f3a">theperspectivedaily.com</text>
+      <text x="150" y="415" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-size="6.8" fill="#6c7385">Educational only. Not investment advice. Fruit is not a security.</text>
+    </svg>
+    <svg id="adJaeda" class="adArt" viewBox="0 0 300 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ad for Jaeda Skye Media: Is your business invisible online? Social media help for your business.">
+      <defs><linearGradient id="jBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdf6ec"/><stop offset="1" stop-color="#f8d3bb"/></linearGradient></defs>
+      <rect width="300" height="430" fill="url(#jBg)"/>
+      <circle cx="276" cy="30" r="70" fill="#fff" opacity=".4"/><circle cx="10" cy="330" r="80" fill="#fff" opacity=".3"/>
+      <rect x="38" y="22" width="224" height="24" rx="12" fill="#2f8f8c"/>
+      <text x="150" y="38" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="9.2" textLength="196" lengthAdjust="spacingAndGlyphs" fill="#fff">SOCIAL MEDIA HELP FOR YOUR BUSINESS</text>
+      <rect x="22" y="150" width="256" height="48" rx="4" fill="#ffd84d" transform="rotate(-2.5 150 174)"/>
+      <g text-anchor="middle" font-family="'Alfa Slab One',Impact,'Arial Black',sans-serif" fill="#2b2420">
+        <text x="150" y="92" font-size="35" letter-spacing="1">IS YOUR</text>
+        <text x="150" y="136" font-size="43" letter-spacing="1">BUSINESS</text>
+        <text x="150" y="189" font-size="44" letter-spacing="1" fill="#d6392b" transform="rotate(-2.5 150 174)">INVISIBLE</text>
+        <text x="150" y="238" font-size="43" letter-spacing="1">ONLINE?</text>
+      </g>
+      <g transform="rotate(2 150 284)">
+        <rect x="36" y="254" width="228" height="60" rx="12" fill="#2b2420" opacity=".12" transform="translate(0,4)"/>
+        <rect x="36" y="254" width="228" height="60" rx="12" fill="#fff"/>
+        <circle cx="64" cy="284" r="15" fill="#e7ded6"/><circle cx="64" cy="279" r="5.5" fill="#bfb3a8"/><path d="M53,294 a11,9 0 0 1 22,0z" fill="#bfb3a8"/>
+        <text x="88" y="279" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="12.5" fill="#2b2420">Your Business</text>
+        <text x="88" y="295" font-family="Fredoka,system-ui,sans-serif" font-size="9.5" fill="#9a8e84">Last posted 3 weeks ago</text>
+        <path transform="translate(218,276) scale(1.15)" d="M0,3 C-6,-4 -12,3 0,11 C12,3 6,-4 0,3Z" fill="none" stroke="#bfb3a8" stroke-width="2"/>
+        <text x="236" y="290" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="17" fill="#bfb3a8">0</text>
+      </g>
+      <text x="150" y="346" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-style="italic" font-weight="700" font-size="22" fill="#2f8f8c">Get help from a pro.</text>
+      <text x="150" y="364" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="600" font-size="9.5" letter-spacing="1.6" fill="#2b2420">STRATEGY · CONTENT · WORKSHOPS</text>
+      <path d="M96,374 H204" stroke="#2b2420" stroke-width="1" opacity=".25"/>
+      <text x="150" y="392" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="700" font-size="12.5" letter-spacing="3.5" fill="#2b2420">JAEDA SKYE MEDIA</text>
+      <text x="150" y="405" text-anchor="middle" font-family="Fredoka,system-ui,sans-serif" font-weight="500" font-size="7.6" letter-spacing="2" fill="#7a6a5f">SOCIAL MEDIA CONSULTANT · NEW YORK CITY</text>
+      <g fill="#d6392b"><path d="M150,424 l-9,-9 h18z"/><path d="M118,424 l-6,-6 h12z" opacity=".55"/><path d="M182,424 l-6,-6 h12z" opacity=".55"/></g>
     </svg></div>
     <div class="adBtns">
       <a id="adGo" target="_blank" rel="noopener">Enlist my brand</a>
@@ -506,9 +560,21 @@ function endGame(){
 
 // ---------- the "advertise here" poster, shown after each game's leaderboard ----------
 const AD_LINK = CFG.adLink || '';
-function showAd(){ $('ad').classList.add('show'); tone(98, .22, 'sawtooth', .06, .7); tone(392, .3, 'triangle', .08, 1.5); }
+// the ads take turns, one per game; the turn is remembered between visits
+const ADS = [
+  {art:'adSam',   cta:'Enlist my brand', link:AD_LINK, note:'Uncle Sam needs sponsors. Rates negotiable. Fruit accepted.', no:"No thanks, I'm a civilian"},
+  {art:'adPersp', cta:'Subscribe free', link:'https://theperspectivedaily.com/subscribe/', note:'A free daily finance briefing for students. About three minutes.', no:'Maybe later, back to fruit'},
+  {art:'adJaeda', cta:'Get social media help', link:'https://www.jaedaskye.com/', note:'Social media help for your business, from a New York consultant.', no:'Maybe later, back to fruit'}
+];
+let adIx = 0; try { adIx = +localStorage.getItem('orchard-drop-ad') || 0; } catch(e){}
+function showAd(){
+  const a = ADS[adIx % ADS.length]; adIx = (adIx + 1) % ADS.length; try { localStorage.setItem('orchard-drop-ad', adIx); } catch(e){}
+  for(const x of ADS) $(x.art).classList.toggle('cur', x === a);
+  const go = $('adGo'); go.textContent = a.cta; go.style.display = a.link ? '' : 'none'; if(a.link) go.href = a.link;
+  $('adFind').textContent = a.note; $('adNo').textContent = a.no;
+  $('ad').classList.add('show'); tone(98, .22, 'sawtooth', .06, .7); tone(392, .3, 'triangle', .08, 1.5);
+}
 function closeAd(){ $('ad').classList.remove('show'); reset(); }
-if(AD_LINK) $('adGo').href = AD_LINK; else $('adGo').style.display = 'none';
 $('adNo').onclick = closeAd;
 $('ad').addEventListener('pointerdown', e => { if(e.target === $('ad')) closeAd(); });
 
