@@ -69,13 +69,13 @@
   .sheet .plain{width:100%;background:var(--mint);box-shadow:none}
   .err{color:#d6392b;font-size:14px;min-height:18px;margin:0 0 6px}
   .fine{font-size:12.5px;color:var(--soft);margin:8px 0 0}
-  #lbList{list-style:none;margin:0;padding:0}
-  #lbList li{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;font-size:16px}
-  #lbList li:nth-child(odd){background:#f3faf7}
-  #lbList li.me{background:#fff1c9;font-weight:600}
-  #lbList .rk{width:26px;color:var(--soft);font-weight:600}
-  #lbList .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #lbList .sc{font-weight:700;color:var(--coral)}
+  .lb{list-style:none;margin:0;padding:0}
+  .lb li{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;font-size:16px}
+  .lb li:nth-child(odd){background:#f3faf7}
+  .lb li.me{background:#fff1c9;font-weight:600}
+  .lb .rk{width:26px;color:var(--soft);font-weight:600}
+  .lb .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb .sc{font-weight:700;color:var(--coral)}
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
   .kpi{background:#f3faf7;border-radius:12px;padding:8px 10px}
   .kpi small{display:block;font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.8px}
@@ -85,7 +85,12 @@
   th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e3f1ec;white-space:nowrap}
   th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--soft);font-weight:500}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .drow{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13.5px;color:var(--soft)}
+  .drow button{background:var(--mint);box-shadow:none;padding:6px 12px;font-size:14px}
   #ovOnline{min-height:18px;margin-top:8px;font-size:14px}
+  #ovLb{min-width:230px;margin-top:6px;text-align:left}
+  #ovLb li{font-size:14.5px;padding:4px 10px}
+  #ovLb li.gap{justify-content:center;background:none;padding:0;color:var(--soft);line-height:1}
   #ovOnline a{color:var(--coral);font-weight:600;cursor:pointer;text-decoration:underline}
   @media (max-height:640px){h1{font-size:20px}.stat{min-height:46px}.stat b{font-size:20px}#score{font-size:24px}}
 </style>
@@ -113,6 +118,7 @@
         <div>Day streak<b id="ovStreak"></b></div>
       </div>
       <p id="ovOnline"></p>
+      <ol id="ovLb" class="lb"></ol>
       <button id="again">Play again</button>
     </div></div>
   </div>
@@ -140,9 +146,10 @@
       <button class="go" id="dashBtn" style="margin-bottom:10px;display:none" type="button">Admin dashboard</button>
       <button class="plain" id="outBtn" type="button">Sign out</button>
     </div>
-    <div id="vLb"><h2>Leaderboard</h2><ol id="lbList"></ol><p class="fine" id="lbNote"></p></div>
+    <div id="vLb"><h2>Leaderboard</h2><ol id="lbList" class="lb"></ol><p class="fine" id="lbNote"></p></div>
     <div id="vDash">
-      <h2>Dashboard</h2><p class="err" id="dErr"></p>
+      <h2>Dashboard</h2>
+      <div class="drow"><button id="dRefresh" type="button">↻ Refresh</button><span id="dWhen"></span></div><p class="err" id="dErr" style="min-height:0"></p>
       <div class="kpis" id="kpis"></div>
       <h3>Players</h3><div class="tw"><table id="tPlayers"></table></div>
       <h3>Last 30 days</h3><div class="tw"><table id="tDaily"></table></div>
@@ -296,7 +303,7 @@ const buzz = ms => { try { if(typeof navigator !== 'undefined' && navigator.vibr
 
 function reset(){
   if(!over && drops) report(false);
-  drops = 0; gameStart = tNow; posted = false; $('ovOnline').textContent = '';
+  drops = 0; gameStart = tNow; posted = false; $('ovOnline').textContent = ''; $('ovLb').textContent = '';
   bodies = []; parts = []; floats = []; banner = null; score = 0; shown = 0; cur = rnd(); nxt = rnd(); aimX = W/2; canDrop = true; dropAt = 0;
   over = false; danger = 0; near = false; seen = SPAWN_MAX; topT = 0; shakes = 1; pops = 1; popMode = false; combo = 0; lastMerge = -9; quake = 0;
   $('overlay').classList.remove('show'); hud(); chainUI();
@@ -470,9 +477,21 @@ function setMe(u){ me = u; try { u ? localStorage.setItem('orchard-drop-user', J
 function showPosted(j){
   const o = $('ovOnline'); o.textContent = '';
   if(j && j.signed_in){ posted = true; me.best = j.best; setMe(me); if(j.best > save.best){ save.best = j.best; persist(); hud(); }
-    o.textContent = 'Posted! You are #' + j.rank + ' on the leaderboard.'; return; }
+    $('ovTag').textContent = score > 0 && score >= j.best ? 'New best!' : (j.best - score) + ' away from your best';
+    o.textContent = score >= j.best ? 'New personal best! You are #' + j.rank + ' on the leaderboard.' : 'Your best (' + j.best + ') is #' + j.rank + ' on the leaderboard.'; ovBoard(j); return; }
   if(me && j && j.signed_in === false) setMe(null);
-  const a = document.createElement('a'); a.textContent = 'Sign in'; a.onclick = () => view('vAuth'); o.append(a, ' to put this score on the leaderboard.');
+  const a = document.createElement('a'); a.textContent = 'Sign in'; a.onclick = () => view('vAuth'); o.append(a, ' to put this score on the leaderboard.'); ovBoard(null);
+}
+function lbRow(list, rank, name, best, mine){ const li = document.createElement('li'); if(mine) li.className = 'me';
+  li.append(cell('span', rank, 'rk'), cell('span', name, 'nm'), cell('span', best, 'sc')); list.append(li); }
+// mini leaderboard on the game-over card: top 5, plus your own row if you're further down
+function ovBoard(j){
+  const list = $('ovLb');
+  rpc('od_leaderboard', {p_limit: 5}).then(rows => {
+    list.textContent = ''; let mine = false;
+    rows.forEach((r, i) => { const isMe = !!(me && r.name === me.name); if(isMe) mine = true; lbRow(list, i+1, r.name, r.best, isMe); });
+    if(me && j && j.signed_in && !mine){ const g = document.createElement('li'); g.className = 'gap'; g.textContent = '···'; list.append(g); lbRow(list, j.rank, me.name, j.best, true); }
+  }).catch(() => {});
 }
 function view(id){
   for(const v of ['vAuth','vMe','vLb','vDash']) $(v).style.display = v === id ? 'block' : 'none';
@@ -488,8 +507,7 @@ function loadLb(){
   const list = $('lbList'); list.textContent = ''; $('lbNote').textContent = 'Loading…';
   rpc('od_leaderboard', {p_limit: 25}).then(rows => {
     $('lbNote').textContent = rows.length ? (me ? '' : 'Sign in to get on the board.') : 'No scores yet. Be the first!';
-    rows.forEach((r, i) => { const li = document.createElement('li'); if(me && r.name === me.name) li.className = 'me';
-      li.append(cell('span', i+1, 'rk'), cell('span', r.name, 'nm'), cell('span', r.best, 'sc')); list.append(li); });
+    rows.forEach((r, i) => lbRow(list, i+1, r.name, r.best, !!(me && r.name === me.name)));
   }).catch(e => { $('lbNote').textContent = e.message; });
 }
 function table(el, heads, rows){
@@ -499,9 +517,10 @@ function table(el, heads, rows){
 const mins = m => { m = +m || 0; return m >= 60 ? Math.floor(m/60) + 'h ' + Math.round(m%60) + 'm' : Math.round(m) + 'm'; };
 const day = s => s ? new Date(s).toLocaleDateString(undefined, {month:'short', day:'numeric'}) : '–';
 function loadDash(){
-  $('dErr').textContent = 'Loading…'; $('kpis').textContent = ''; $('tPlayers').textContent = ''; $('tDaily').textContent = '';
+  $('dErr').textContent = ''; $('dWhen').textContent = 'Refreshing…'; $('dRefresh').disabled = true;
   rpc('od_admin_dashboard', {p_token: me ? me.token : ''}).then(d => {
-    $('dErr').textContent = ''; const t = d.totals || {}, g = d.guests || {};
+    $('kpis').textContent = ''; const t = d.totals || {}, g = d.guests || {};
+    $('dWhen').textContent = 'Updated ' + new Date().toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit', second:'2-digit'});
     [['Games played', t.games_played], ['Finished', t.games_finished], ['Accounts', t.accounts], ['Devices', t.devices], ['Time played', mins((+t.hours_played || 0)*60)],
      ['Avg game', (t.avg_minutes_per_game ?? '–') + ' min'], ['Avg score', t.avg_score], ['Top score', t.top_score], ['Guest games', g.games], ['Guest time', mins(g.minutes)]]
       .forEach(k => { const b = document.createElement('div'); b.className = 'kpi'; b.append(cell('small', k[0]), cell('b', k[1])); $('kpis').append(b); });
@@ -509,8 +528,9 @@ function loadDash(){
       d.players.map(p => [p.name, p.best, p.games, p.finished, mins(p.minutes), p.avg_score, p.biggest === null ? '–' : NAMES[p.biggest], day(p.last_played), day(p.joined)]));
     table($('tDaily'), [['Day'],['Games',1],['Devices',1],['Signed-in players',1],['Time played',1],['Avg score',1]],
       d.daily.map(x => [day(x.day + 'T12:00:00'), x.games_played, x.devices, x.signed_in_players, mins(x.minutes_played), x.avg_score]));
-  }).catch(e => { $('dErr').textContent = e.message; });
+  }).catch(e => { $('dErr').textContent = e.message; $('dWhen').textContent = 'Not updated'; }).finally(() => { $('dRefresh').disabled = false; });
 }
+$('dRefresh').onclick = loadDash;
 let authMode = 'in';
 function setMode(m){ authMode = m; $('tIn').classList.toggle('on', m === 'in'); $('tUp').classList.toggle('on', m === 'up'); $('aGo').textContent = m === 'in' ? 'Sign in' : 'Create account'; $('aErr').textContent = ''; }
 $('tIn').onclick = () => setMode('in'); $('tUp').onclick = () => setMode('up');
