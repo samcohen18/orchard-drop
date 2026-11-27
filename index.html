@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{ --ink:#1d4443; --soft:#5b8582; --card:#ffffff; --coral:#ff6b5e; --sun:#ffc94d; --mint:#bfeadd; }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   html,body{height:100%;margin:0}
   body{
     font-family:'Fredoka',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--ink);
@@ -774,6 +774,11 @@ function frame(ms){
   render(); requestAnimationFrame(frame);
 }
 
+// no zooming: a quick second tap must not zoom the page (iOS ignores the viewport setting), and neither should a pinch
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => { const now = Date.now(); if(now - lastTouchEnd < 350 && !(e.target.closest && e.target.closest('input'))) e.preventDefault(); lastTouchEnd = now; }, {passive:false});
+document.addEventListener('dblclick', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
 SPR = RAD.map((_, i) => makeSprite(i));
 resize(); window.addEventListener('resize', resize);
 if(typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe($('stageWrap'));
