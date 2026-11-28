@@ -110,6 +110,23 @@
   .themeCard{overflow:hidden}
   .themeCard .row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;align-items:center}
   .themeCard .row canvas{width:100% !important;height:auto !important;aspect-ratio:1;max-width:26px;justify-self:center}
+  #rest{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,45,60,.78);backdrop-filter:blur(5px);z-index:40;padding:14px}
+  #rest.show{display:flex}
+  #rest .box{background:#fff;border-radius:26px;padding:22px 22px 18px;width:100%;max-width:360px;text-align:center;box-shadow:0 8px 0 rgba(29,68,67,.25);animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+  #rest h2{margin:0 0 2px;font-size:23px}
+  #rest p{margin:4px 0;color:var(--soft);font-size:15px}
+  .breathWrap{position:relative;width:150px;height:150px;margin:14px auto 12px;display:flex;align-items:center;justify-content:center}
+  .breath{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9fbf1,#8fdcc9 60%,#5fbfae);animation:breathe 8s ease-in-out infinite}
+  .breath.ring{background:none;border:3px solid #8fdcc9;animation:breatheRing 8s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
+  @keyframes breatheRing{0%,100%{transform:scale(.62);opacity:.9}50%{transform:scale(1.14);opacity:.15}}
+  #breathTxt{position:relative;font-weight:700;font-size:16px;color:var(--ink)}
+  .ideas{display:flex;flex-direction:column;gap:7px;margin:12px 0 14px}
+  .ideas div{background:#f3faf7;border-radius:12px;padding:8px 12px;font-size:15.5px;font-weight:500;text-align:left;opacity:0;animation:ideaIn .5s forwards}
+  .ideas div:nth-child(1){animation-delay:.5s}.ideas div:nth-child(2){animation-delay:.9s}.ideas div:nth-child(3){animation-delay:1.3s}
+  @keyframes ideaIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #rest .go{width:100%;background:var(--coral);color:#fff;font-size:17px;padding:11px;box-shadow:0 4px 0 #cf4a3f}
+  #rest .later{background:none;box-shadow:none;color:var(--soft);font-size:14px;font-weight:500;text-decoration:underline;margin-top:8px;padding:4px}
   .drow{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13.5px;color:var(--soft)}
   .drow button{background:var(--mint);box-shadow:none;padding:6px 12px;font-size:14px}
   #ovOnline{min-height:18px;margin-top:8px;font-size:14px}
@@ -242,6 +259,15 @@
       <button id="adNo" type="button">No thanks, I'm a civilian</button>
     </div>
   </div>
+  <div id="rest"><div class="box" role="dialog" aria-label="Time for a break">
+    <h2>Take a deep breath</h2>
+    <p id="restSub">You've been playing for 30 minutes straight.</p>
+    <div class="breathWrap"><div class="breath ring"></div><div class="breath"></div><span id="breathTxt">Breathe in</span></div>
+    <p>The jar will still be here. Maybe:</p>
+    <div class="ideas"><div>📖&nbsp; Read a book</div><div>🚶&nbsp; Go for a walk</div><div>📞&nbsp; Call your mother</div></div>
+    <button class="go" id="restGo" type="button">Good idea, I'll take a break</button>
+    <button class="later" id="restNo" type="button">Keep playing</button>
+  </div></div>
   <div id="modal" class="modal"><div class="sheet" id="sheet">
     <button class="x" id="mClose" aria-label="Close">✕</button>
     <div id="vAuth">
@@ -646,7 +672,8 @@ function toWorld(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX-
 function clampAim(x){ const r = RAD[cur]; return Math.max(L+r+1, Math.min(R-r-1, x)); }
 let aiming = false;
 function drop(){
-  if(over || !canDrop || popMode) return;
+  if(over || !canDrop || popMode || paused) return;
+  playedFor();
   addBody(cur, aimX, HOLD_Y, 0, 40); tone(260, .08, 'sine', .07, .7);
   drops++; canDrop = false; dropAt = tNow; cur = nxt; nxt = rnd(); aimX = clampAim(aimX); hinted = true; hud();
 }
@@ -664,6 +691,7 @@ cv.addEventListener('pointerup', e => { if(!aiming) return; aiming = false; aimX
 cv.addEventListener('pointercancel', () => { aiming = false; });
 window.addEventListener('keydown', e => {
   if($('ad').classList.contains('show')){ if(e.key === 'Enter' || e.key === 'Escape'){ closeAd(); e.preventDefault(); } return; }
+  if($('rest').classList.contains('show')){ if(e.key === 'Enter' || e.key === 'Escape'){ closeRest(); e.preventDefault(); } return; }
   if($('modal').classList.contains('show')) return;
   if(e.key === 'ArrowLeft'){ aimX = clampAim(aimX-14); e.preventDefault(); }
   else if(e.key === 'ArrowRight'){ aimX = clampAim(aimX+14); e.preventDefault(); }
@@ -687,6 +715,30 @@ function endGame(){
   $('overlay').classList.add('show'); tone(300,.5,'triangle',.12,.5); buzz(60); hud();
   if(ONLINE){ $('ovOnline').textContent = me ? 'Posting your score…' : ''; report(true).then(showPosted, () => { $('ovOnline').textContent = "Couldn't reach the leaderboard."; }); }
 }
+
+// ---------- break reminder: after 30 minutes of continuous play, pause and suggest a breather ----------
+const REST_AFTER = 30*60*1000, REST_GAP = 5*60*1000;   // a gap of 5+ minutes between drops counts as a break and restarts the clock
+const REST_LOCK = 10;   // seconds before the reminder can be closed
+let paused = false, playMs = 0, lastAct = 0, breathTimer = 0, restLeft = 0, lockTimer = 0;
+function playedFor(){
+  const now = Date.now();
+  playMs = (lastAct && now - lastAct < REST_GAP) ? playMs + (now - lastAct) : 0; lastAct = now;
+  if(playMs >= REST_AFTER) showRest();
+}
+function showRest(){
+  paused = true; playMs = 0; aiming = false;
+  $('restSub').textContent = "You've been playing for " + Math.round(REST_AFTER/60000) + ' minutes straight.';
+  const t = $('breathTxt'); let inhale = true; t.textContent = 'Breathe in';
+  for(const b of document.querySelectorAll('#rest .breath')){ b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
+  clearInterval(breathTimer); breathTimer = setInterval(() => { inhale = !inhale; t.textContent = inhale ? 'Breathe in' : 'Breathe out'; }, 4000);
+  restLeft = REST_LOCK; clearInterval(lockTimer);
+  const tick = () => { const locked = restLeft > 0; $('restGo').disabled = $('restNo').disabled = locked; $('restNo').style.visibility = locked ? 'hidden' : 'visible';
+    $('restGo').textContent = locked ? 'Just breathe… ' + restLeft : "Good idea, I'll take a break"; if(!locked) clearInterval(lockTimer); restLeft--; };
+  tick(); lockTimer = setInterval(tick, 1000);
+  $('rest').classList.add('show'); tone(330, .9, 'sine', .07, 1.25);
+}
+function closeRest(){ if(restLeft >= 0 && $('restGo').disabled) return; $('rest').classList.remove('show'); clearInterval(breathTimer); clearInterval(lockTimer); paused = false; lastAct = 0; }
+$('restGo').onclick = closeRest; $('restNo').onclick = closeRest;
 
 // ---------- the "advertise here" poster, shown after each game's leaderboard ----------
 const AD_LINK = CFG.adLink || '';
@@ -900,7 +952,7 @@ function render(){
 let last = 0, acc = 0;
 function frame(ms){
   const t = ms/1000, dt = Math.min(.05, (t-last) || 0); last = t;
-  if(!over){
+  if(!over && !paused){
     acc += dt; const h = 1/60;
     while(acc >= h){
       for(const b of bodies){ b.px = b.x; b.py = b.y; b.pa = b.a; }
@@ -914,7 +966,7 @@ function frame(ms){
       danger = above ? danger+h : Math.max(0, danger-h*2);
       if(danger > 1.6){ endGame(); break; }
     }
-  } else tNow += dt;
+  } else if(over) tNow += dt;
   quake *= .86;
   for(const p of parts){ p.t += dt; if(!p.ring){ p.vy += 800*dt; p.x += p.vx*dt; p.y += p.vy*dt; } }
   parts = parts.filter(p => p.t < p.life);
