@@ -1320,10 +1320,10 @@ function endGame(){
   if(ONLINE){ $('ovOnline').textContent = me ? 'Posting your score…' : ''; report(true).then(showPosted, () => { $('ovOnline').textContent = "Couldn't reach the leaderboard."; }); } else report(true);
 }
 
-// ---------- weekday play limit: one hour a day, Monday to Friday, enforced by the database ----------
+// ---------- daily play limit: one hour a day, every day ----------
 let active = 0, locked = false, cap = {applies:false, base:0, limit:3600, until:0};
 const CAP_LINES = ["You've played for a full hour today. The fruit have clocked off and gone home.",
-  "One hour of dropping fruit. The jar's union rep says that's the weekday maximum.",
+  "One hour of dropping fruit. The jar's union rep says that's the daily maximum.",
   "Sixty minutes! Even watermelons need their beauty sleep.",
   "The orchard is closed for the day. Go and do something your doctor would approve of.",
   "An hour of fruit is one of your five a day. That's your lot."];
@@ -1346,9 +1346,9 @@ function capLocal(add){   // today's play time in this browser: for this account
 function capApply(){ if(locked && !(cap.applies && cap.base >= cap.limit)){ locked = false; paused = false; $('cap').classList.remove('show'); } else checkCap(); }
 function capStatus(){
   if(MOCK) return;
-  const l = capLocal(0); cap.applies = l.n.weekday; cap.base = l.secs; cap.until = Date.now() + l.n.left*1000; capApply();
+  const l = capLocal(0); cap.applies = true; cap.base = l.secs; cap.until = Date.now() + l.n.left*1000; capApply();
   if(ONLINE) rpc('od_play_status', {p_token: me ? me.token : null, p_device: device}).then(j => { if(!j) return;
-    cap.applies = !!j.applies; cap.base = Math.max(cap.base, +j.seconds || 0); cap.limit = +j.limit || 3600; cap.until = Date.now() + (+j.resets_in || 0)*1000; capApply(); }).catch(() => {});   // no such function yet: the browser's own tally stands
+    cap.base = Math.max(cap.base, +j.seconds || 0); cap.limit = +j.limit || 3600; cap.until = Date.now() + (+j.resets_in || 0)*1000; capApply(); }).catch(() => {});   // no such function yet: the browser's own tally stands
 }
 function lockOut(){
   if(locked) return; locked = true; paused = true; aiming = false; popMode = false;
@@ -1360,7 +1360,7 @@ function lockOut(){
 function capTick(){
   if(!locked) return; const ms = cap.until - Date.now();
   if(cap.until && ms <= 0){ locked = false; paused = false; cap.base = 0; active = 0; $('cap').classList.remove('show'); capStatus(); if(over) reset(); return; }
-  const m = Math.max(1, Math.ceil(ms/60000)); $('capWhen').textContent = cap.until ? 'The jar reopens in ' + (m >= 60 ? Math.floor(m/60) + 'h ' + (m % 60) + 'm' : m + 'm') + '. Weekends are unlimited.' : 'The jar reopens tomorrow. Weekends are unlimited.';
+  const m = Math.max(1, Math.ceil(ms/60000)); $('capWhen').textContent = cap.until ? 'The jar reopens in ' + (m >= 60 ? Math.floor(m/60) + 'h ' + (m % 60) + 'm' : m + 'm') + '.' : 'The jar reopens tomorrow.';
   setTimeout(capTick, 20000);
 }
 function capAnim(){   // a fruit asleep under a "closed" sign
