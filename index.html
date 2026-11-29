@@ -109,6 +109,15 @@
   .themeCard{overflow:hidden}
   .themeCard .row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;align-items:center}
   .themeCard .row canvas{width:100% !important;height:auto !important;aspect-ratio:1;max-width:26px;justify-self:center}
+  #cap{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,45,60,.82);backdrop-filter:blur(6px);z-index:18;padding:14px}
+  #cap.show{display:flex}
+  #cap .box{background:#fff;border-radius:26px;padding:20px 22px 18px;width:100%;max-width:360px;text-align:center;box-shadow:0 8px 0 rgba(29,68,67,.25);animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
+  #cap h2{margin:2px 0 6px;font-size:25px}
+  #cap p{margin:6px 0;font-size:15.5px;color:var(--ink)}
+  #cap .fine{font-size:13.5px;color:var(--soft)}
+  #cap canvas{width:150px;height:150px;display:block;margin:0 auto}
+  #cap .btns{display:flex;gap:8px;margin-top:12px}
+  #cap .btns button{flex:1;background:var(--mint);box-shadow:none}
   #rest{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,45,60,.78);backdrop-filter:blur(5px);z-index:40;padding:14px}
   #rest.show{display:flex}
   #rest .box{background:#fff;border-radius:26px;padding:22px 22px 18px;width:100%;max-width:360px;text-align:center;box-shadow:0 8px 0 rgba(29,68,67,.25);animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
@@ -258,6 +267,14 @@
       <button id="adNo" type="button">No thanks, I'm a civilian</button>
     </div>
   </div>
+  <div id="cap"><div class="box" role="dialog" aria-label="Daily play limit reached">
+    <canvas id="capArt"></canvas>
+    <h2>That's your hour!</h2>
+    <p id="capLine"></p>
+    <p class="fine" id="capNote"></p>
+    <p class="fine" id="capWhen"></p>
+    <div class="btns"><button id="capLb" type="button">★ Leaderboard</button><button id="capAcct" type="button">Account</button></div>
+  </div></div>
   <div id="rest"><div class="box" role="dialog" aria-label="Time for a break">
     <h2>Take a deep breath</h2>
     <p id="restSub">You've been playing for 30 minutes straight.</p>
@@ -566,7 +583,7 @@ function reset(){
   if(blend){ motor(false); if(blend.gain){ try { blend.gain.gain.value = 0; } catch(e){} } blend = null; $('ovTitle').textContent = "Jar's full!"; }
   celeb = null; confetti = [];
   if(!over && drops) report(false);
-  drops = 0; gameStart = tNow; posted = false; $('ovOnline').textContent = ''; $('ovLb').textContent = '';
+  drops = 0; active = 0; gameStart = tNow; posted = false; $('ovOnline').textContent = ''; $('ovLb').textContent = '';
   bodies = []; parts = []; floats = []; banner = null; score = 0; shown = 0; cur = rnd(); nxt = rnd(); aimX = W/2; canDrop = true; dropAt = 0;
   over = false; danger = 0; near = false; seen = SPAWN_MAX; topT = 0; shakes = 1; pops = 1; popMode = false; combo = 0; lastMerge = -9; quake = 0;
   $('overlay').classList.remove('show'); hud(); chainUI();
@@ -710,7 +727,8 @@ function toWorld(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX-
 function clampAim(x){ const r = RAD[cur]; return Math.max(L+r+1, Math.min(R-r-1, x)); }
 let aiming = false;
 function drop(){
-  if(over || !canDrop || popMode || paused) return;
+  if(over || !canDrop || popMode || paused || locked) return;
+  if(checkCap()) return;
   playedFor();
   addBody(cur, aimX, HOLD_Y, 0, 40); tone(260, .08, 'sine', .07, .7);
   drops++; canDrop = false; dropAt = tNow; cur = nxt; nxt = rnd(); aimX = clampAim(aimX); hinted = true; hud();
@@ -729,13 +747,16 @@ cv.addEventListener('pointerup', e => { if(!aiming) return; aiming = false; aimX
 cv.addEventListener('pointercancel', () => { aiming = false; });
 window.addEventListener('keydown', e => {
   if($('ad').classList.contains('show')){ if(e.key === 'Enter' || e.key === 'Escape'){ closeAd(); e.preventDefault(); } return; }
+  if(locked) return;
   if($('rest').classList.contains('show')){ if(e.key === 'Enter' || e.key === 'Escape'){ closeRest(); e.preventDefault(); } return; }
   if($('modal').classList.contains('show')) return;
   if(e.key === 'ArrowLeft'){ aimX = clampAim(aimX-14); e.preventDefault(); }
   else if(e.key === 'ArrowRight'){ aimX = clampAim(aimX+14); e.preventDefault(); }
   else if(e.key === ' ' || e.key === 'ArrowDown' || e.key === 'Enter'){ if(over){ if(e.key !== 'ArrowDown') showAd(); } else drop(); e.preventDefault(); }
 });
-$('shake').onclick = () => { if(!shakes || over) return; shakes--; for(const b of bodies){ b.vx += (Math.random()-.5)*700; b.vy -= 380+Math.random()*320; b.born = tNow; b.dizzy = tNow + 2; } danger = 0; quake = 8; tone(140,.25,'sawtooth',.05); buzz(30); hud(); };
+$('shake').onclick = () => { if(!shakes || over) return; shakes--; const jolt = (side, up) => { for(const b of bodies){ b.vx += side*(260+Math.random()*340) + (Math.random()-.5)*500; b.vy -= up*(.75+Math.random()*.6); b.av += (Math.random()-.5)*6; b.born = tNow; b.dizzy = tNow + 2.4; } quake = 13; };
+  jolt(1, 620); setTimeout(() => { if(!over && !paused) jolt(-1, 430); }, 190); setTimeout(() => { if(!over && !paused) jolt(1, 300); }, 380);   // three quick jolts, right-left-right
+  danger = 0; tone(140,.25,'sawtooth',.05); buzz(30); hud(); };
 $('pop').onclick = () => { if(over) return; popAt = [-999, -999]; if(popMode) popMode = false; else if(pops) popMode = true; hud(); };
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '✕' : '♪'; };
 $('restart').onclick = reset; $('again').onclick = () => MOCK ? reset() : showAd();
@@ -1296,7 +1317,60 @@ function endGame(){
   if(!save.ends.length){ save.ends = ALL_ENDS.slice(); for(let i=save.ends.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)), x = save.ends[i]; save.ends[i] = save.ends[j]; save.ends[j] = x; } if(save.ends[save.ends.length-1] === save.lastEnd) save.ends.unshift(save.ends.pop()); }
   const ending = forceEnd || save.ends.pop(); if(!forceEnd){ save.lastEnd = ending; persist(); } forceEnd = null;
   if(bodies.length && (!REDUCED || MOCK)) startBlend(card, ending); else { card(); tone(300,.5,'triangle',.12,.5); }
-  if(ONLINE){ $('ovOnline').textContent = me ? 'Posting your score…' : ''; report(true).then(showPosted, () => { $('ovOnline').textContent = "Couldn't reach the leaderboard."; }); }
+  if(ONLINE){ $('ovOnline').textContent = me ? 'Posting your score…' : ''; report(true).then(showPosted, () => { $('ovOnline').textContent = "Couldn't reach the leaderboard."; }); } else report(true);
+}
+
+// ---------- weekday play limit: one hour a day, Monday to Friday, enforced by the database ----------
+let active = 0, locked = false, cap = {applies:false, base:0, limit:3600, until:0};
+const CAP_LINES = ["You've played for a full hour today. The fruit have clocked off and gone home.",
+  "One hour of dropping fruit. The jar's union rep says that's the weekday maximum.",
+  "Sixty minutes! Even watermelons need their beauty sleep.",
+  "The orchard is closed for the day. Go and do something your doctor would approve of.",
+  "An hour of fruit is one of your five a day. That's your lot."];
+function checkCap(){ if(!locked && cap.applies && cap.base + active >= cap.limit) lockOut(); return locked; }
+// The limit is kept in two places. This browser keeps its own tally (below), which works with no database changes but can be
+// reset by clearing the browser's data. If the database has the od_play_status function (see supabase.sql), its tally is used
+// as well, and that one follows the account across devices and cannot be reset by the player.
+function nyNow(){
+  try { const p = {}; new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', weekday:'short', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+    return {day:p.year+'-'+p.month+'-'+p.day, weekday:['Mon','Tue','Wed','Thu','Fri'].indexOf(p.weekday) >= 0, left:86400 - (((+p.hour) % 24)*3600 + (+p.minute)*60 + (+p.second))}; }
+  catch(e){ const d = new Date(); return {day:d.toDateString(), weekday:d.getDay() >= 1 && d.getDay() <= 5, left:86400 - (d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds())}; }
+}
+function capLocal(add){   // today's play time in this browser: for this account, or for the device as a whole, whichever is more
+  const n = nyNow(), key = me ? 'u:' + me.name.toLowerCase() : 'guest'; let st = null;
+  try { st = JSON.parse(localStorage.getItem('orchard-drop-cap')); } catch(e){}
+  if(!st || st.day !== n.day || typeof st.by !== 'object') st = {day:n.day, all:0, by:{}};
+  if(add){ st.all += add; st.by[key] = (st.by[key] || 0) + add; try { localStorage.setItem('orchard-drop-cap', JSON.stringify(st)); } catch(e){} }
+  return {n, secs:Math.max(st.all || 0, st.by[key] || 0)};
+}
+function capApply(){ if(locked && !(cap.applies && cap.base >= cap.limit)){ locked = false; paused = false; $('cap').classList.remove('show'); } else checkCap(); }
+function capStatus(){
+  if(MOCK) return;
+  const l = capLocal(0); cap.applies = l.n.weekday; cap.base = l.secs; cap.until = Date.now() + l.n.left*1000; capApply();
+  if(ONLINE) rpc('od_play_status', {p_token: me ? me.token : null, p_device: device}).then(j => { if(!j) return;
+    cap.applies = !!j.applies; cap.base = Math.max(cap.base, +j.seconds || 0); cap.limit = +j.limit || 3600; cap.until = Date.now() + (+j.resets_in || 0)*1000; capApply(); }).catch(() => {});   // no such function yet: the browser's own tally stands
+}
+function lockOut(){
+  if(locked) return; locked = true; paused = true; aiming = false; popMode = false;
+  if(!over && drops && !blend){ over = true; const s = score; report(true).then(j => { if(j && j.signed_in && j.best > save.best){ save.best = j.best; persist(); } }).catch(() => {}); $('capNote').textContent = s ? 'Your ' + s + ' points from this game have been saved.' : ''; }
+  else $('capNote').textContent = '';
+  $('capLine').textContent = CAP_LINES[Math.floor(Math.random()*CAP_LINES.length)];
+  $('cap').classList.add('show'); tone(392, .3, 'triangle', .08, 1); setTimeout(() => tone(294, .5, 'triangle', .08, 1), 260); capTick(); capAnim(); hud();
+}
+function capTick(){
+  if(!locked) return; const ms = cap.until - Date.now();
+  if(cap.until && ms <= 0){ locked = false; paused = false; cap.base = 0; active = 0; $('cap').classList.remove('show'); capStatus(); if(over) reset(); return; }
+  const m = Math.max(1, Math.ceil(ms/60000)); $('capWhen').textContent = cap.until ? 'The jar reopens in ' + (m >= 60 ? Math.floor(m/60) + 'h ' + (m % 60) + 'm' : m + 'm') + '. Weekends are unlimited.' : 'The jar reopens tomorrow. Weekends are unlimited.';
+  setTimeout(capTick, 20000);
+}
+function capAnim(){   // a fruit asleep under a "closed" sign
+  if(!locked) return; const k = $('capArt'), px = 150; if(k.width !== Math.round(px*DPR) || k.height !== Math.round(px*DPR)){ k.width = k.height = Math.round(px*DPR); }
+  const c = k.getContext('2d'), tt = performance.now()/1000, i = 6, q = RAD[i], s = q*BOX; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, px, px);
+  c.strokeStyle = '#8a6a3c'; c.lineWidth = 2; c.beginPath(); c.moveTo(48, 2); c.lineTo(58, 22); c.moveTo(102, 2); c.lineTo(92, 22); c.stroke();
+  c.save(); c.translate(75, 32); c.rotate(Math.sin(tt*1.3)*.05); c.fillStyle = '#fbf3dc'; c.strokeStyle = '#b89b6a'; rr(c, -44, -11, 88, 24, 6); c.fill(); c.stroke();
+  c.fillStyle = '#b22234'; c.font = "700 14px Fredoka, system-ui, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('C L O S E D', 0, 1.5); c.restore();
+  c.save(); c.translate(75, 100 + Math.sin(tt*1.6)*2); const sc = 44/q*(1 + Math.sin(tt*1.6)*.02); c.scale(sc, sc); c.drawImage(SPR[i], -s/2, -s/2, s, s); moodFace(c, q, q*FRUIT[i].y0, FRUIT[i].fc, 'sleepy', tt*.8); c.restore();
+  requestAnimationFrame(capAnim);
 }
 
 // ---------- break reminder: after 30 minutes of continuous play, pause and suggest a breather ----------
@@ -1360,9 +1434,11 @@ async function rpc(fn, args, keepalive){
   return j;
 }
 function report(completed){
-  if(!ONLINE || !drops) return Promise.resolve(null);
-  return rpc('od_game_over', {p_token: me ? me.token : null, p_device: device, p_score: score, p_seconds: Math.round(tNow - gameStart),
-    p_drops: drops, p_biggest: topT, p_completed: completed}, !completed).catch(e => { if(completed) throw e; return null; });
+  if(!drops) return Promise.resolve(null);
+  const played = Math.round(active); active = 0; if(!MOCK){ cap.base += played; capLocal(played); }   // this game's time is now banked, in this browser and (below) in the database
+  if(!ONLINE){ checkCap(); return Promise.resolve(null); }
+  return rpc('od_game_over', {p_token: me ? me.token : null, p_device: device, p_score: score, p_seconds: played,
+    p_drops: drops, p_biggest: topT, p_completed: completed}, !completed).then(j => { if(j && typeof j.seconds_today === 'number') cap.base = Math.max(cap.base, j.seconds_today); checkCap(); return j; }).catch(e => { if(completed) throw e; return null; });
 }
 function setMe(u){ me = u; try { u ? localStorage.setItem('orchard-drop-user', JSON.stringify(u)) : localStorage.removeItem('orchard-drop-user'); } catch(e){} $('acct').textContent = me ? me.name : 'Sign in'; }
 function showPosted(j){
@@ -1433,16 +1509,18 @@ $('aForm').addEventListener('submit', e => {
   $('aGo').disabled = true; $('aErr').textContent = '';
   rpc(authMode === 'in' ? 'od_login' : 'od_register', {p_name: name, p_password: pass}).then(j => {
     if(!j || j.error || !j.token){ $('aErr').textContent = (j && j.error) || 'Something went wrong. Try again.'; return; }
-    setMe({name: j.name, token: j.token, best: j.best || 0, admin: !!j.admin}); $('aPass').value = ''; closeModal();
+    setMe({name: j.name, token: j.token, best: j.best || 0, admin: !!j.admin}); $('aPass').value = ''; closeModal(); capStatus();
     if(over && score > 0 && !posted) rpc('od_post_score', {p_token: me.token, p_score: score}).then(showPosted).catch(() => {});
   }).catch(err => { $('aErr').textContent = err.message; }).finally(() => { $('aGo').disabled = false; });
 });
 $('acct').onclick = () => view(me ? 'vMe' : 'vAuth');
+$('capLb').onclick = () => view('vLb'); $('capAcct').onclick = () => view(me ? 'vMe' : 'vAuth');
 $('lbBtn').onclick = () => view('vLb');
 $('dashBtn').onclick = () => view('vDash');
-$('outBtn').onclick = () => { const t = me && me.token; setMe(null); closeModal(); if(t) rpc('od_logout', {p_token: t}).catch(() => {}); };
+$('outBtn').onclick = () => { const t = me && me.token; setMe(null); closeModal(); capStatus(); if(t) rpc('od_logout', {p_token: t}).catch(() => {}); };
 $('mClose').onclick = closeModal;
 $('modal').addEventListener('pointerdown', e => { if(e.target === $('modal')) closeModal(); });
+if(!ONLINE && !MOCK) window.addEventListener('pagehide', e => { if(!e.persisted && !over && drops) report(false); });
 if(ONLINE){ $('acct').style.display = ''; $('lbBtn').style.display = ''; setMe(me);
   window.addEventListener('pagehide', e => { if(!e.persisted && !over && drops) report(false); }); }
 
@@ -1545,6 +1623,7 @@ function frame(ms){
       for(const b of bodies){ if(b.px === undefined) continue; const dx = b.x-b.px, dy = b.y-b.py; if(dx*dx+dy*dy < (10*h)*(10*h)){ b.a = b.pa; b.av = 0; } }
       for(const b of bodies){ if(b.pop > 0) b.pop -= h; b.sq *= .82; }
       if(!canDrop && tNow-dropAt > .5) canDrop = true;
+      if(drops && tNow - dropAt < 20) active += h;   // time only counts as play while fruit is actually being dropped
       let above = false; near = false; tense = false;
       for(const b of bodies){ if(tNow-b.born < 1.1) continue; const top = b.y-b.r; if(top < LINE+95) tense = true; if(top < LINE) above = true; else if(top < LINE+45) near = true; }
       danger = above ? danger+h : Math.max(0, danger-h*2);
@@ -1613,6 +1692,7 @@ if(MOCK){
 resize(); window.addEventListener('resize', resize);
 if(typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe($('stageWrap'));
 reset(); requestAnimationFrame(frame);
+capStatus();   // check today's play time once everything is drawn and ready
 })();
 </script>
 </body>
