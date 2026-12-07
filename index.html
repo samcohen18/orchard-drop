@@ -113,6 +113,7 @@
   #cap.show{display:flex}
   #cap .box{background:#fff;border-radius:26px;padding:20px 22px 18px;width:100%;max-width:360px;text-align:center;box-shadow:0 8px 0 rgba(29,68,67,.25);animation:rise .45s cubic-bezier(.2,1.4,.4,1)}
   #cap h2{margin:2px 0 6px;font-size:25px}
+  #cap h2.shout{color:#b22234;font-size:28px;letter-spacing:.5px}
   #cap p{margin:6px 0;font-size:15.5px;color:var(--ink)}
   #cap .fine{font-size:13.5px;color:var(--soft)}
   #cap .tip{font-size:14px;background:#fff6dc;border-radius:12px;padding:8px 10px;margin-top:10px;user-select:text;-webkit-user-select:text}
@@ -137,6 +138,15 @@
   #rest .go{width:100%;background:var(--coral);color:#fff;font-size:17px;padding:11px;box-shadow:0 4px 0 #cf4a3f}
   #rest .later{background:none;box-shadow:none;color:var(--soft);font-size:14px;font-weight:500;text-decoration:underline;margin-top:8px;padding:4px}
   .drow{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13.5px;color:var(--soft)}
+  .gift{background:#fff6dc;border-radius:14px;padding:10px 12px;margin:0 0 14px}
+  .gift h3{margin:0 0 8px}
+  .gift .gr{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .gift select,.gift .gr input{font:inherit;font-size:15px;padding:7px 8px;border:2px solid var(--mint);border-radius:10px;background:#fff;color:var(--ink);width:auto;margin:0;min-width:0}
+  .gift button{background:var(--mint);box-shadow:none;padding:7px 12px;font-size:14px}
+  .gift #gOut{width:100%;margin:8px 0 6px;font-size:13px}
+  .gift small{color:var(--soft);font-size:12.5px;display:block;margin-top:4px}
+  #note{position:fixed;left:50%;top:14px;transform:translate(-50%,-140%);background:#fff;color:var(--ink);border-radius:16px;padding:10px 16px;font-size:15px;box-shadow:0 6px 0 rgba(29,68,67,.2);z-index:30;max-width:min(92vw,380px);text-align:center;transition:transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+  #note.show{transform:translate(-50%,0)}
   .drow button{background:var(--mint);box-shadow:none;padding:6px 12px;font-size:14px}
   #ovOnline{min-height:18px;margin-top:8px;font-size:14px}
   #ovLb{min-width:230px;margin-top:6px;text-align:left}
@@ -270,7 +280,7 @@
   </div>
   <div id="cap"><div class="box" role="dialog" aria-label="Daily play limit reached">
     <canvas id="capArt"></canvas>
-    <h2>That's your hour!</h2>
+    <h2 class="shout">YOU'RE ADDICTED</h2>
     <p id="capLine"></p>
     <p class="fine" id="capNote"></p>
     <p class="fine" id="capWhen"></p>
@@ -311,11 +321,17 @@
       <h2>Dashboard</h2>
       <div class="drow"><button id="dRefresh" type="button">↻ Refresh</button><span id="dWhen"></span></div><p class="err" id="dErr" style="min-height:0"></p>
       <div class="kpis" id="kpis"></div>
+      <div class="gift"><h3>🎁 Gift play time</h3>
+        <div class="gr"><select id="gWho" aria-label="Player"></select><select id="gMin" aria-label="Minutes"><option>15</option><option selected>30</option><option>60</option><option>120</option></select><span>min on</span><input id="gDay" type="date" aria-label="Day"><button id="gMake" type="button">Make link</button></div>
+        <div id="gRes" style="display:none"><input id="gOut" readonly aria-label="Gift link"><div class="gr"><button id="gCopy" type="button">Copy link</button><button id="gShare" type="button">Share…</button></div></div>
+        <small id="gMsg">Send the link to the player. Opening it adds the time to their daily limit, for that day, on the device they open it on.</small>
+      </div>
       <h3>Players</h3><div class="tw"><table id="tPlayers"></table></div>
       <h3>Last 30 days</h3><div class="tw"><table id="tDaily"></table></div>
     </div>
   </div></div>
 </div>
+<div id="note" role="status"></div>
 <script src="config.js"></script>
 <script>
 (() => {
@@ -1324,11 +1340,11 @@ function endGame(){
 
 // ---------- daily play limit: one hour a day, every day ----------
 let active = 0, locked = false, cap = {applies:false, base:0, limit:3600, until:0};
-const CAP_LINES = ["You've played for a full hour today. The fruit have clocked off and gone home.",
-  "One hour of dropping fruit. The jar's union rep says that's the daily maximum.",
-  "Sixty minutes! Even watermelons need their beauty sleep.",
-  "The orchard is closed for the day. Go and do something your doctor would approve of.",
-  "An hour of fruit is one of your five a day. That's your lot."];
+const CAP_LINES = ["You've been mainlining fruit for a full hour. The jar is cutting you off.",
+  "One hour straight. This stopped being a hobby and became a habit.",
+  "The first step is admitting you have a problem. The second is closing this tab.",
+  "An hour is the prescribed dose. You've had yours.",
+  "Sixty minutes of fruit. Your dealer (the jar) says no more until tomorrow."];
 function checkCap(){ if(!locked && cap.applies && cap.base + active >= cap.limit) lockOut(); return locked; }
 // The limit is kept in two places. This browser keeps its own tally (below), which works with no database changes but can be
 // reset by clearing the browser's data. If the database has the od_play_status function (see supabase.sql), its tally is used
@@ -1345,12 +1361,35 @@ function capLocal(add){   // today's play time in this browser: for this account
   if(add){ st.all += add; st.by[key] = (st.by[key] || 0) + add; try { localStorage.setItem('orchard-drop-cap', JSON.stringify(st)); } catch(e){} }
   return {n, secs:Math.max(st.all || 0, st.by[key] || 0)};
 }
-function capApply(){ if(locked && !(cap.applies && cap.base >= cap.limit)){ locked = false; paused = false; $('cap').classList.remove('show'); } else checkCap(); }
+// gifted time: a link from the admin dashboard raises one player's limit for one day, in the browser that opens it
+const CAP_BASE = 3600, GIFT_SALT = 'orchard-drop/gift/7Qm2';
+function giftSig(str){ let a = 0xdeadbeef, b = 0x41c6ce57; for(let i = 0; i < str.length; i++){ const ch = str.charCodeAt(i); a = Math.imul(a ^ ch, 2654435761); b = Math.imul(b ^ ch, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296*(2097151 & b) + (a >>> 0)).toString(36); }
+function giftCode(name, day, mins, nonce){ const body = [encodeURIComponent(name.toLowerCase()), day, mins, nonce].join('~'); return body + '~' + giftSig(GIFT_SALT + '|' + body); }
+function giftStore(){ let g = null; try { g = JSON.parse(localStorage.getItem('orchard-drop-gift')); } catch(e){} const d = nyNow().day;
+  if(!g || g.day !== d || typeof g.by !== 'object' || !Array.isArray(g.used)) g = {day:d, by:{}, used:[]}; return g; }
+function giftSecs(){ return me ? (+giftStore().by[me.name.toLowerCase()] || 0) : 0; }
+function note(txt){ const e = $('note'); e.textContent = txt; e.classList.add('show'); clearTimeout(note.t); note.t = setTimeout(() => e.classList.remove('show'), 6000); }
+function giftRedeem(){
+  const m = /[#&?]gift=([^&]+)/.exec(location.hash) || /[?&]gift=([^&#]+)/.exec(location.search); if(!m) return;
+  try { history.replaceState(null, '', location.pathname); } catch(e){}
+  const part = m[1].split('~'); if(part.length !== 5) return note("That gift link is incomplete.");
+  let who = ''; try { who = decodeURIComponent(part[0]); } catch(e){}
+  const day = part[1], mins = +part[2], body = part.slice(0, 4).join('~');
+  if(!who || !(mins > 0 && mins <= 600) || giftSig(GIFT_SALT + '|' + body) !== part[4]) return note("That gift link isn't valid.");
+  const g = giftStore();
+  if(day !== g.day) return note(day < g.day ? 'That gift has expired. It was for ' + day + '.' : 'That gift is for ' + day + '. Open the link again then.');
+  if(g.used.indexOf(body) >= 0) return note('That gift has already been added here.');
+  g.used.push(body); g.by[who] = (+g.by[who] || 0) + mins*60; try { localStorage.setItem('orchard-drop-gift', JSON.stringify(g)); } catch(e){}
+  note(me && me.name.toLowerCase() === who ? '🎁 ' + mins + ' extra minutes added for today. Enjoy!' : '🎁 ' + mins + ' extra minutes for ' + who + ' today. Sign in as ' + who + ' to use them.');
+}
+function capApply(){ if(locked && !(cap.applies && cap.base >= cap.limit)){ locked = false; paused = false; $('cap').classList.remove('show'); if(over && !blend) reset(); } else checkCap(); }
 function capStatus(){
   if(MOCK) return;
-  const l = capLocal(0); cap.applies = true; cap.base = l.secs; cap.until = Date.now() + l.n.left*1000; capApply();
+  const l = capLocal(0); cap.applies = true; cap.limit = CAP_BASE + giftSecs(); cap.base = l.secs; cap.until = Date.now() + l.n.left*1000; capApply();
   if(ONLINE) rpc('od_play_status', {p_token: me ? me.token : null, p_device: device}).then(j => { if(!j) return;
-    cap.base = Math.max(cap.base, +j.seconds || 0); cap.limit = +j.limit || 3600; cap.until = Date.now() + (+j.resets_in || 0)*1000; capApply(); }).catch(() => {});   // no such function yet: the browser's own tally stands
+    cap.base = Math.max(cap.base, +j.seconds || 0); cap.limit = (+j.limit || CAP_BASE) + giftSecs(); cap.until = Date.now() + (+j.resets_in || 0)*1000; capApply(); }).catch(() => {});   // no such function yet: the browser's own tally stands
 }
 function lockOut(){
   if(locked) return; locked = true; paused = true; aiming = false; popMode = false;
@@ -1365,13 +1404,33 @@ function capTick(){
   const m = Math.max(1, Math.ceil(ms/60000)); $('capWhen').textContent = cap.until ? 'The jar reopens in ' + (m >= 60 ? Math.floor(m/60) + 'h ' + (m % 60) + 'm' : m + 'm') + '.' : 'The jar reopens tomorrow.';
   setTimeout(capTick, 20000);
 }
-function capAnim(){   // a fruit asleep under a "closed" sign
+function capAnim(){   // a fruit slumped with a syringe in its arm
   if(!locked) return; const k = $('capArt'), px = 150; if(k.width !== Math.round(px*DPR) || k.height !== Math.round(px*DPR)){ k.width = k.height = Math.round(px*DPR); }
   const c = k.getContext('2d'), tt = performance.now()/1000, i = 6, q = RAD[i], s = q*BOX; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, px, px);
-  c.strokeStyle = '#8a6a3c'; c.lineWidth = 2; c.beginPath(); c.moveTo(48, 2); c.lineTo(58, 22); c.moveTo(102, 2); c.lineTo(92, 22); c.stroke();
-  c.save(); c.translate(75, 32); c.rotate(Math.sin(tt*1.3)*.05); c.fillStyle = '#fbf3dc'; c.strokeStyle = '#b89b6a'; rr(c, -44, -11, 88, 24, 6); c.fill(); c.stroke();
-  c.fillStyle = '#b22234'; c.font = "700 14px Fredoka, system-ui, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('C L O S E D', 0, 1.5); c.restore();
-  c.save(); c.translate(75, 100 + Math.sin(tt*1.6)*2); const sc = 44/q*(1 + Math.sin(tt*1.6)*.02); c.scale(sc, sc); c.drawImage(SPR[i], -s/2, -s/2, s, s); moodFace(c, q, q*FRUIT[i].y0, FRUIT[i].fc, 'sleepy', tt*.8); c.restore();
+  const sway = Math.sin(tt*.9), col = '#8f1d1d';
+  c.fillStyle = 'rgba(29,68,67,.13)'; c.beginPath(); c.ellipse(88, 136, 46, 7, 0, 0, 6.3); c.fill();
+  c.save(); c.translate(90, 92); c.rotate(.1 + sway*.04);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.moveTo(30, 14); c.quadraticCurveTo(46, 22, 44, 38); c.stroke();   // limp arm
+  c.fillStyle = col; c.beginPath(); c.arc(44, 39, 6, 0, 6.3); c.fill();
+  const sc = 40/q; c.save(); c.scale(sc, sc); c.drawImage(SPR[i], -s/2, -s/2, s, s); moodFace(c, q, q*FRUIT[i].y0, FRUIT[i].fc, 'dizzy', tt*.5); c.restore();
+  // the outstretched arm, tied off with a band
+  c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.moveTo(-32, 12); c.quadraticCurveTo(-52, 16, -72, 8); c.stroke();
+  c.fillStyle = col; c.beginPath(); c.arc(-73, 7.5, 6, 0, 6.3); c.fill();
+  c.strokeStyle = '#3f7fbf'; c.lineWidth = 4; c.beginPath(); c.moveTo(-42, 8); c.lineTo(-40, 20); c.stroke();
+  c.lineWidth = 2.2; c.beginPath(); c.moveTo(-40, 19); c.quadraticCurveTo(-33, 27, -38, 33); c.moveTo(-41, 19); c.quadraticCurveTo(-46, 27, -43, 31); c.stroke();
+  // the syringe, left in the arm
+  c.save(); c.translate(-57, 11); c.rotate(-.5 + Math.sin(tt*2.2)*.04);
+  c.strokeStyle = '#8a979d'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -12); c.stroke();
+  c.fillStyle = '#fff'; c.strokeStyle = '#5f6f77'; c.lineWidth = 1.8; rr(c, -6, -42, 12, 30, 2.5); c.fill(); c.stroke();
+  c.fillStyle = '#b9824a'; c.fillRect(-4.2, -24, 8.4, 10.5);
+  c.strokeStyle = '#5f6f77'; c.lineWidth = 1; c.beginPath(); for(let n = 0; n < 4; n++){ c.moveTo(-6, -38 + n*6); c.lineTo(-2, -38 + n*6); } c.stroke();
+  c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, -42); c.lineTo(0, -52); c.moveTo(-6, -52); c.lineTo(6, -52); c.moveTo(-9, -42); c.lineTo(9, -42); c.stroke();
+  c.restore();
+  c.restore();
+  // woozy stars
+  c.fillStyle = '#f2b632'; c.font = "700 15px Fredoka, system-ui, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for(let n = 0; n < 3; n++){ const a = tt*1.4 + n*2.09; c.globalAlpha = .6 + .4*Math.sin(a*2); c.fillText('✦', 94 + Math.cos(a)*30, 38 + Math.sin(a)*7); } c.globalAlpha = 1;
   requestAnimationFrame(capAnim);
 }
 
@@ -1496,11 +1555,22 @@ function loadDash(){
       .forEach(k => { const b = document.createElement('div'); b.className = 'kpi'; b.append(cell('small', k[0]), cell('b', k[1])); $('kpis').append(b); });
     table($('tPlayers'), [['Player'],['Best',1],['Games',1],['Finished',1],['Time played',1],['Avg score',1],['Biggest fruit'],['Last played'],['Joined']],
       d.players.map(p => [p.name, p.best, p.games, p.finished, mins(p.minutes), p.avg_score, p.biggest === null ? '–' : NAMES[p.biggest], day(p.last_played), day(p.joined)]));
+    const w = $('gWho'), keep = w.value; w.textContent = ''; d.players.map(p => p.name).sort((a, b) => a.localeCompare(b)).forEach(n => { const o = document.createElement('option'); o.textContent = n; w.append(o); }); if(keep) w.value = keep;
+    if(!$('gDay').value) $('gDay').value = nyNow().day;
     table($('tDaily'), [['Day'],['Games',1],['Devices',1],['Signed-in players',1],['Time played',1],['Avg score',1]],
       d.daily.map(x => [day(x.day + 'T12:00:00'), x.games_played, x.devices, x.signed_in_players, mins(x.minutes_played), x.avg_score]));
   }).catch(e => { $('dErr').textContent = e.message; $('dWhen').textContent = 'Not updated'; }).finally(() => { $('dRefresh').disabled = false; });
 }
 $('dRefresh').onclick = loadDash;
+$('gMake').onclick = () => {
+  const who = $('gWho').value, dayV = $('gDay').value, mn = +$('gMin').value; if(!who || !/^\d{4}-\d\d-\d\d$/.test(dayV)){ $('gMsg').textContent = 'Pick a player and a day first.'; return; }
+  const link = location.origin + location.pathname + '#gift=' + giftCode(who, dayV, mn, Math.random().toString(36).slice(2, 7));
+  $('gOut').value = link; $('gRes').style.display = 'block'; $('gShare').style.display = navigator.share ? '' : 'none';
+  $('gMsg').textContent = mn + ' minutes for ' + who + ' on ' + dayV + '. Each link works once per device; make a new one to give more.';
+};
+$('gCopy').onclick = () => { const o = $('gOut'); const done = () => { $('gCopy').textContent = 'Copied ✓'; setTimeout(() => { $('gCopy').textContent = 'Copy link'; }, 1600); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.value).then(done, () => { o.select(); }); else { o.select(); try { document.execCommand('copy'); done(); } catch(e){} } };
+$('gShare').onclick = () => { navigator.share({title:'Orchard Drop', text:'Extra Orchard Drop time for you:', url:$('gOut').value}).catch(() => {}); };
 let authMode = 'in';
 function setMode(m){ authMode = m; $('tIn').classList.toggle('on', m === 'in'); $('tUp').classList.toggle('on', m === 'up'); $('aGo').textContent = m === 'in' ? 'Sign in' : 'Create account'; $('aErr').textContent = ''; }
 $('tIn').onclick = () => setMode('in'); $('tUp').onclick = () => setMode('up');
@@ -1694,7 +1764,8 @@ if(MOCK){
 resize(); window.addEventListener('resize', resize);
 if(typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe($('stageWrap'));
 reset(); requestAnimationFrame(frame);
-capStatus();   // check today's play time once everything is drawn and ready
+giftRedeem(); capStatus();   // check today's play time once everything is drawn and ready
+window.addEventListener('hashchange', () => { giftRedeem(); capStatus(); });
 })();
 </script>
 </body>
