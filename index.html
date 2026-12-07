@@ -1345,7 +1345,14 @@ const CAP_LINES = ["You've been mainlining fruit for a full hour. The jar is cut
   "The first step is admitting you have a problem. The second is closing this tab.",
   "An hour is the prescribed dose. You've had yours.",
   "Sixty minutes of fruit. Your dealer (the jar) says no more until tomorrow."];
-function checkCap(){ if(!locked && cap.applies && cap.base + active >= cap.limit) lockOut(); return locked; }
+let capWarn = Infinity;   // the lowest warning already given: 10 minutes, then 2 minutes
+function checkCap(){
+  if(!locked && cap.applies){ const left = cap.limit - cap.base - active;
+    if(left <= 0) lockOut();
+    else if(left > 600) capWarn = Infinity;
+    else { const th = left <= 120 ? 120 : 600;
+      if(capWarn > th){ capWarn = th; const m = Math.max(1, Math.ceil(left/60)); note((th === 120 ? '⏰ ' : '⏳ ') + (m === 1 ? 'Under a minute' : m + ' minutes') + ' of play left today'); tone(th === 120 ? 660 : 520, .25, 'triangle', .07, 1); } } }
+  return locked; }
 // The limit is kept in two places. This browser keeps its own tally (below), which works with no database changes but can be
 // reset by clearing the browser's data. If the database has the od_play_status function (see supabase.sql), its tally is used
 // as well, and that one follows the account across devices and cannot be reset by the player.
