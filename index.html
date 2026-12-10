@@ -284,7 +284,7 @@
     <p id="capLine"></p>
     <p class="fine" id="capNote"></p>
     <p class="fine" id="capWhen"></p>
-    <p class="tip">Want to keep playing? My Venmo is <b style="white-space:nowrap">@sam-cohen-86</b>.</p>
+    <p class="tip">Want more time? Send Sam a video of you doing <b style="white-space:nowrap">15 push-ups</b>.</p>
     <div class="btns"><button id="capLb" type="button">★ Leaderboard</button><button id="capAcct" type="button">Account</button></div>
   </div></div>
   <div id="rest"><div class="box" role="dialog" aria-label="Time for a break">
@@ -1411,33 +1411,35 @@ function capTick(){
   const m = Math.max(1, Math.ceil(ms/60000)); $('capWhen').textContent = cap.until ? 'The jar reopens in ' + (m >= 60 ? Math.floor(m/60) + 'h ' + (m % 60) + 'm' : m + 'm') + '.' : 'The jar reopens tomorrow.';
   setTimeout(capTick, 20000);
 }
-function capAnim(){   // a fruit slumped with a syringe in its arm
+function capAnim(){   // a fruit in a sweatband doing push-ups, counting to 15
   if(!locked) return; const k = $('capArt'), px = 150; if(k.width !== Math.round(px*DPR) || k.height !== Math.round(px*DPR)){ k.width = k.height = Math.round(px*DPR); }
   const c = k.getContext('2d'), tt = performance.now()/1000, i = 6, q = RAD[i], s = q*BOX; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, px, px);
-  const sway = Math.sin(tt*.9), col = '#8f1d1d';
-  c.fillStyle = 'rgba(29,68,67,.13)'; c.beginPath(); c.ellipse(88, 136, 46, 7, 0, 0, 6.3); c.fill();
-  c.save(); c.translate(90, 92); c.rotate(.1 + sway*.04);
+  const per = 1.5, ph = (tt % per)/per, rep = Math.floor(tt/per) % 15 + 1, up = .5 - .5*Math.cos(ph*6.2832), col = '#8f1d1d';   // up: 0 = chest to the floor, 1 = arms straight
+  const floor = 136, R = 33, cx = 62, cy = floor - R - 1 - up*22, tilt = Math.sin(tt*2.1)*.03;
   c.lineCap = 'round'; c.lineJoin = 'round';
-  c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.moveTo(30, 14); c.quadraticCurveTo(46, 22, 44, 38); c.stroke();   // limp arm
-  c.fillStyle = col; c.beginPath(); c.arc(44, 39, 6, 0, 6.3); c.fill();
-  const sc = 40/q; c.save(); c.scale(sc, sc); c.drawImage(SPR[i], -s/2, -s/2, s, s); moodFace(c, q, q*FRUIT[i].y0, FRUIT[i].fc, 'dizzy', tt*.5); c.restore();
-  // the outstretched arm, tied off with a band
-  c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.moveTo(-32, 12); c.quadraticCurveTo(-52, 16, -72, 8); c.stroke();
-  c.fillStyle = col; c.beginPath(); c.arc(-73, 7.5, 6, 0, 6.3); c.fill();
-  c.strokeStyle = '#3f7fbf'; c.lineWidth = 4; c.beginPath(); c.moveTo(-42, 8); c.lineTo(-40, 20); c.stroke();
-  c.lineWidth = 2.2; c.beginPath(); c.moveTo(-40, 19); c.quadraticCurveTo(-33, 27, -38, 33); c.moveTo(-41, 19); c.quadraticCurveTo(-46, 27, -43, 31); c.stroke();
-  // the syringe, left in the arm
-  c.save(); c.translate(-57, 11); c.rotate(-.5 + Math.sin(tt*2.2)*.04);
-  c.strokeStyle = '#8a979d'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -12); c.stroke();
-  c.fillStyle = '#fff'; c.strokeStyle = '#5f6f77'; c.lineWidth = 1.8; rr(c, -6, -42, 12, 30, 2.5); c.fill(); c.stroke();
-  c.fillStyle = '#b9824a'; c.fillRect(-4.2, -24, 8.4, 10.5);
-  c.strokeStyle = '#5f6f77'; c.lineWidth = 1; c.beginPath(); for(let n = 0; n < 4; n++){ c.moveTo(-6, -38 + n*6); c.lineTo(-2, -38 + n*6); } c.stroke();
-  c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, -42); c.lineTo(0, -52); c.moveTo(-6, -52); c.lineTo(6, -52); c.moveTo(-9, -42); c.lineTo(9, -42); c.stroke();
+  c.fillStyle = 'rgba(29,68,67,.13)'; c.beginPath(); c.ellipse(cx + 6, floor + 4, 64 - up*5, 6, 0, 0, 6.3); c.fill();
+  // a dumbbell waiting its turn
+  c.strokeStyle = '#7d8b91'; c.lineWidth = 3; c.beginPath(); c.moveTo(131, floor - 2); c.lineTo(143, floor - 2); c.stroke();
+  c.fillStyle = '#4f5d63'; rr(c, 126, floor - 9, 6, 14, 2); c.fill(); rr(c, 143, floor - 9, 6, 14, 2); c.fill();
+  // toes poking out behind
+  c.fillStyle = '#741616'; c.beginPath(); c.ellipse(cx - 13, floor - 1, 7, 4.5, 0, 0, 6.3); c.ellipse(cx + 13, floor - 1, 7, 4.5, 0, 0, 6.3); c.fill();
+  // the body, facing us
+  c.save(); c.translate(cx, cy); c.rotate(tilt + (up < .12 ? Math.sin(tt*40)*.02 : 0));
+  const sc = R/q; c.save(); c.scale(sc*(1 + (1 - up)*.04), sc*(1 - (1 - up)*.04)); c.drawImage(SPR[i], -s/2, -s/2, s, s); moodFace(c, q, q*FRUIT[i].y0, FRUIT[i].fc, up < .45 ? 'brace' : 'worried', tt); c.restore();
+  c.strokeStyle = '#3f7fbf'; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, R - 2, -2.62, -.52); c.stroke();   // sweatband
+  c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, R - 2, -2.5, -.64); c.stroke();
   c.restore();
-  c.restore();
-  // woozy stars
-  c.fillStyle = '#f2b632'; c.font = "700 15px Fredoka, system-ui, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
-  for(let n = 0; n < 3; n++){ const a = tt*1.4 + n*2.09; c.globalAlpha = .6 + .4*Math.sin(a*2); c.fillText('✦', 94 + Math.cos(a)*30, 38 + Math.sin(a)*7); } c.globalAlpha = 1;
+  // arms: hands planted wide, elbows flaring out as it sinks
+  for(const d of [-1, 1]){ const sx = cx + d*(R - 5), sy = cy + 10, hx = cx + d*47, hy = floor - 3, ex = (sx + hx)/2 + d*(1 - up)*13, ey = Math.min(sy, hy) - 4 - (1 - up)*9 + up*((sy + hy)/2 - Math.min(sy, hy) + 4);
+    c.strokeStyle = col; c.lineWidth = 8; c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+    c.fillStyle = col; c.beginPath(); c.ellipse(hx + d*2, hy + 1, 8, 5, 0, 0, 6.3); c.fill(); }
+  // sweat flying off
+  c.fillStyle = '#6ec3ea'; for(let n = 0; n < 3; n++){ const f = (tt*1.1 + n*.37) % 1, a = -2.4 + n*.55;
+    c.globalAlpha = 1 - f; c.beginPath(); c.ellipse(cx + Math.cos(a)*(R + 4 + f*16), cy + Math.sin(a)*(R + 4 + f*16) + f*f*14, 2.6, 3.6, 0, 0, 6.3); c.fill(); } c.globalAlpha = 1;
+  // rep counter
+  c.fillStyle = '#b22234'; c.font = "700 " + (17 + (ph > .5 ? (1 - ph)*8 : 0)) + "px Fredoka, system-ui, sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(rep + (rep === 15 ? '!' : ''), 132, 24);
+  c.fillStyle = '#6b8a86'; c.font = "500 10px Fredoka, system-ui, sans-serif"; c.fillText('of 15', 132, 40);
   requestAnimationFrame(capAnim);
 }
 
