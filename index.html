@@ -730,13 +730,25 @@ function tone(f, d, type, vol, slide){
   if(muted) return;
   try{
     if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
-    if(AC.state === 'suspended') AC.resume();
+    if(AC.state !== 'running'){ AC.resume().catch(() => {}); return; }   // asleep (another app, a call, the screen locked): wake it, and don't queue up sounds that would all play late
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f*(slide||1.5), t+d);
     g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.001, t+d);
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+d);
   }catch(e){}
 }
+// Phones only let a page make sound after a tap, and put it to sleep again when you switch apps, take a call or lock the screen.
+// So every tap makes sure the sound is awake (playing one silent sample, which is what iPhones need), and coming back to the tab tries too.
+function wakeAudio(){
+  if(muted) return;
+  try { if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if(AC.state !== 'running') AC.resume().catch(() => {});
+    if(!wakeAudio.done){ const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0); wakeAudio.done = true; }
+  } catch(e){}
+}
+for(const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wakeAudio, {capture:true, passive:true});
+document.addEventListener('visibilitychange', () => { if(!document.hidden && AC && AC.state !== 'running') AC.resume().catch(() => {}); });
+window.addEventListener('pageshow', () => { if(AC && AC.state !== 'running') AC.resume().catch(() => {}); });
 function thud(v){ if(tNow - lastThud < .07) return; lastThud = tNow; tone(150, .07, 'sine', Math.min(.09, v/7000), .6); }
 
 // ---------- physics ----------
@@ -909,7 +921,7 @@ function panicFace(c, r, y0, col){
 function motor(on){
   if(muted) return;
   try{
-    if(on){ if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume();
+    if(on){ if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC.state !== 'running'){ AC.resume().catch(() => {}); return; }
       const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
       o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(38, t); o.frequency.exponentialRampToValueAtTime(165, t+.55); o2.frequency.setValueAtTime(57, t); o2.frequency.exponentialRampToValueAtTime(248, t+.55);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t+.3); o.connect(g); o2.connect(g); g.connect(AC.destination); o.start(); o2.start(); blend.motor = {o, o2, g};
@@ -1192,7 +1204,7 @@ function drawJamTop(c, B, t){
 // --- jar party: the lights go down, a mirror ball drops in, and everyone dances it out ---
 function discoMusic(B){
   if(muted) return;
-  try{ if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume();
+  try{ if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if(AC.state !== 'running'){ AC.resume().catch(() => {}); return; }
     const out = AC.createGain(); out.gain.value = .9; out.connect(AC.destination); B.gain = out; const t0 = AC.currentTime + .05, beat = .5;
     const note = (f, at, d, type, vol, slide) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); if(slide !== 1) o.frequency.exponentialRampToValueAtTime(f*slide, at+d);
       g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at+d); o.connect(g); g.connect(out); o.start(at); o.stop(at+d+.02); };
