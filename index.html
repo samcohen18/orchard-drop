@@ -81,6 +81,7 @@
   .lb .rk{width:26px;color:var(--soft);font-weight:600}
   .lb .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lb .sc{font-weight:700;color:var(--coral)}
+  .lb .wl{font-size:12px;font-weight:500;color:var(--soft);white-space:nowrap;flex:none}
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
   .kpi{background:#f3faf7;border-radius:12px;padding:8px 10px}
   .kpi small{display:block;font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.8px}
@@ -187,12 +188,38 @@
   @media (prefers-reduced-motion:reduce){#spot .hole,#spot .arrow{animation:none}}
   #duelBtn{padding:8px 10px;font-size:17px}
   #best.hurry{color:#e8402e;animation:bump .5s infinite}
-  #oppBox{position:absolute;display:none;background:rgba(255,255,255,.88);border-radius:12px;padding:4px 4px 3px;box-shadow:0 3px 10px rgba(29,68,67,.25);z-index:2;pointer-events:auto}
-  #oppBox.show{display:block}
-  #oppBox canvas{display:block;border-radius:8px}
-  #oppBox .cap{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:11.5px;padding:2px 3px 0;color:var(--ink)}
-  #oppBox .cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #oppBox .cap b{color:var(--coral);font-size:13px}
+  /* during a duel the opponent's jar sits in the top row, never over your own jar */
+  body.dueling .stats{grid-template-columns:1.2fr 1fr .8fr 1.55fr}
+  body.dueling .stat{padding-left:6px;padding-right:6px;min-height:72px}
+  body.dueling #score{font-size:26px}
+  #oppBox{display:none;position:relative;background:var(--card);border-radius:16px;padding:4px 6px 4px 4px;box-shadow:0 3px 0 rgba(29,68,67,.12);min-width:0;align-items:center;gap:5px}
+  #oppBox.show{display:flex}
+  #oppBox canvas{display:block;border-radius:8px;flex:none}
+  #oppBox .cap{display:flex;flex-direction:column;min-width:0;font-size:12px;line-height:1.15;color:var(--ink)}
+  #oppBox .cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soft);font-weight:600}
+  #oppBox .cap b{color:var(--coral);font-size:20px;font-variant-numeric:tabular-nums}
+  body.dueling #chainLbl{display:none}
+  #emoBtn{display:none;padding:8px 12px;font-size:15px;background:#ffe9a8;flex:none}
+  body.dueling #emoBtn{display:inline-block}
+  body.dueling #duelBtn{display:none!important}
+  #emoBtn:disabled{opacity:.45}
+  #emoIn,#emoOut{position:absolute;display:flex;align-items:center;gap:4px;pointer-events:none;z-index:3;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1)}
+  #emoIn.show,#emoOut.show{opacity:1;transform:scale(1)}
+  #emoIn{flex-direction:row-reverse}
+  #emoIn canvas,#emoOut canvas{width:54px;height:54px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2))}
+  #emoIn.show canvas,#emoOut.show canvas{animation:emoBob .6s ease-in-out 2}
+  @keyframes emoBob{50%{transform:translateY(-6px) rotate(-6deg)}}
+  .bub{position:relative;background:#fff;color:var(--ink);font-weight:600;font-size:14px;line-height:1.2;padding:8px 11px;border-radius:14px;box-shadow:0 3px 10px rgba(29,68,67,.25);max-width:150px}
+  #emoIn .bub{border:2.5px solid var(--coral)}
+  #emoOut .bub{border:2.5px solid #4fc3a1}
+  #emoPick{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;background:rgba(20,30,45,.35);z-index:26;padding:12px}
+  #emoPick.show{display:flex}
+  #emoPick .box{background:#fff;border-radius:22px;padding:12px;width:100%;max-width:380px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:rise .3s cubic-bezier(.2,1.4,.4,1)}
+  #emoPick .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  #emoPick .grid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 7px;background:#f3faf7;box-shadow:none;font-size:11.5px;font-weight:600;line-height:1.15;white-space:normal;border-radius:14px}
+  #emoPick .grid canvas{width:46px;height:46px}
+  #emoPick .mute{display:flex;align-items:center;gap:8px;margin:10px 4px 2px;font-size:13.5px;color:var(--soft)}
+  #emoPick .mute input{width:18px;height:18px;margin:0;accent-color:var(--coral)}
   #oppQuit{position:absolute;left:-8px;top:-8px;width:22px;height:22px;padding:0;border-radius:50%;font-size:11px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)}
   .duelList li{justify-content:space-between}
   .duelList li button{padding:5px 10px;font-size:13.5px;background:var(--coral);color:#fff;box-shadow:none}
@@ -231,10 +258,11 @@
     <div class="stat"><small>Score</small><b id="score">0</b></div>
     <div class="stat"><small id="bestLbl">Best</small><b id="best">0</b></div>
     <div class="stat"><small>Next</small><canvas id="next" style="width:34px;height:30px"></canvas></div>
+    <div id="oppBox"><button id="oppQuit" type="button" title="Give up" aria-label="Give up">✕</button><canvas id="oppCv"></canvas><div class="cap"><span id="oppName"></span><b id="oppScore">0</b></div></div>
   </div>
   <div id="stageWrap">
     <canvas id="stage"></canvas>
-    <div id="oppBox"><button id="oppQuit" type="button" title="Give up" aria-label="Give up">✕</button><canvas id="oppCv"></canvas><div class="cap"><span id="oppName"></span><b id="oppScore">0</b></div></div>
+    <div id="emoIn"><canvas></canvas><div class="bub"></div></div><div id="emoOut"><canvas></canvas><div class="bub"></div></div>
     <div id="overlay"><div class="card">
       <h2 id="ovTitle">Jar's full!</h2>
       <div class="big" id="ovScore">0</div>
@@ -253,6 +281,7 @@
     <button id="shake" title="Jostle everything in the jar">Shake<span class="n">1</span></button>
     <button id="pop" title="Tap a fruit to remove it">Pop<span class="n">1</span></button>
     <button id="duelBtn" title="Duel another player" aria-label="Duel" style="display:none">⚔️</button>
+    <button id="emoBtn" type="button" title="Send your opponent a taunt">💬 Taunt</button>
     <div id="chainBox"><small id="chainLbl">Fruit chain</small><div id="chain"></div></div>
   </div>
   <div id="ad">
@@ -412,11 +441,12 @@
   </div></div>
 </div>
 <div id="note" role="status"></div>
+<div id="emoPick" role="dialog" aria-label="Send a taunt"><div class="box"><div class="grid" id="emoGrid"></div><label class="mute"><input type="checkbox" id="emoMute"> Hide taunts from my opponent</label></div></div>
 <div id="invite" role="dialog" aria-label="Duel challenge"><div class="box"><div class="swords">⚔️</div><h2 id="invTitle"></h2><p id="invSub"></p><p class="warn" id="invWarn"></p>
   <div class="bar"><i id="invBar"></i></div><div class="row2"><button id="invNo" type="button">Not now</button><button class="go" id="invYes" type="button">Accept</button></div></div></div>
 <div id="duelEnd" role="dialog" aria-label="Duel result"><div class="box"><h2 id="deTitle"></h2>
   <div class="vs"><div id="deMeBox"><span id="deMe"></span><b id="deMeS"></b></div><em>vs</em><div id="deThemBox"><span id="deThem"></span><b id="deThemS"></b></div></div>
-  <p id="deNote"></p><div class="row2"><button id="deDone" type="button">Done</button><button class="go" id="deRe" type="button">⚔️ Rematch</button></div></div></div>
+  <p id="deNote"></p><div class="row2"><button id="deDone" type="button">Done</button><button id="deEmo" type="button" title="Send a taunt" aria-label="Send a taunt" style="flex:0 0 52px">💬</button><button class="go" id="deRe" type="button">⚔️ Rematch</button></div></div></div>
 <div id="news" role="dialog" aria-label="New theme"><div class="box">
   <div class="new">New</div>
   <canvas id="newsArt"></canvas>
@@ -2130,14 +2160,18 @@ function showPosted(j){
   if(me && j && j.signed_in === false) setMe(null);
   const a = document.createElement('a'); a.textContent = 'Sign in'; a.onclick = () => view('vAuth'); o.append(a, ' to put this score on the leaderboard.'); ovBoard(null);
 }
-function lbRow(list, rank, name, best, mine){ const li = document.createElement('li'); if(mine) li.className = 'me';
-  li.append(cell('span', rank, 'rk'), cell('span', name, 'nm'), cell('span', best, 'sc')); list.append(li); }
+function lbRow(list, rank, name, best, mine, r){ const li = document.createElement('li'); if(mine) li.className = 'me';
+  li.append(cell('span', rank, 'rk'), cell('span', name, 'nm'));
+  if(r && (+r.won || +r.lost || +r.drawn)){ const wl = cell('span', '⚔️ ' + (+r.won) + 'W ' + (+r.lost) + 'L' + (+r.drawn ? ' ' + r.drawn + 'D' : ''), 'wl'); wl.title = 'Duels won and lost'; li.append(wl); }
+  li.append(cell('span', best, 'sc')); list.append(li); }
+// the leaderboard with duel records; falls back to the plain one if the database hasn't been updated yet
+const lbRows = n => rpc('od_leaderboard_duels', {p_limit: n}).catch(() => rpc('od_leaderboard', {p_limit: n}));
 // mini leaderboard on the game-over card: top 5, plus your own row if you're further down
 function ovBoard(j){
   const list = $('ovLb');
-  rpc('od_leaderboard', {p_limit: 5}).then(rows => {
+  lbRows(5).then(rows => {
     list.textContent = ''; let mine = false;
-    rows.forEach((r, i) => { const isMe = !!(me && r.name === me.name); if(isMe) mine = true; lbRow(list, i+1, r.name, r.best, isMe); });
+    rows.forEach((r, i) => { const isMe = !!(me && r.name === me.name); if(isMe) mine = true; lbRow(list, i+1, r.name, r.best, isMe, r); });
     if(me && j && j.signed_in && !mine){ const g = document.createElement('li'); g.className = 'gap'; g.textContent = '···'; list.append(g); lbRow(list, j.rank, me.name, j.best, true); }
   }).catch(() => {});
 }
@@ -2167,9 +2201,9 @@ setInterval(() => { if($('modal').classList.contains('show')) showTimeLeft(); },
 function cell(tag, txt, cls){ const e = document.createElement(tag); e.textContent = txt === null || txt === undefined ? '–' : txt; if(cls) e.className = cls; return e; }
 function loadLb(){
   const list = $('lbList'); list.textContent = ''; $('lbNote').textContent = 'Loading…';
-  rpc('od_leaderboard', {p_limit: 25}).then(rows => {
+  lbRows(25).then(rows => {
     $('lbNote').textContent = rows.length ? (me ? '' : 'Sign in to get on the board.') : 'No scores yet. Be the first!';
-    rows.forEach((r, i) => lbRow(list, i+1, r.name, r.best, !!(me && r.name === me.name)));
+    rows.forEach((r, i) => lbRow(list, i+1, r.name, r.best, !!(me && r.name === me.name), r));
   }).catch(e => { $('lbNote').textContent = e.message; });
 }
 function table(el, heads, rows){
@@ -2365,6 +2399,7 @@ function onMatchMsg(p){
   else if(p.k === 's'){ D.oppB = p.b; D.oppScore = p.sc; D.oppFull = !!p.f; }
   else if(p.k === 'done'){ D.oppDone = true; D.oppFinal = p.sc; D.oppScore = p.sc; maybeFinish(); }
   else if(p.k === 'bye'){ if(D.phase === 'play' || D.phase === 'count'){ D.oppLeft = true; myFinish('oppleft'); } else if(D.phase === 'result'){ D.oppGone = true; $('deRe').disabled = true; $('deNote').textContent = D.opp + ' has left.'; } }
+  else if(p.k === 'emo') emoIn(p.i);
   else if(p.k === 'rematch'){ D.rm.them = p.seed >>> 0; if(D.phase === 'result'){ if(D.rm.me) beginRound(Math.max(D.rm.me, D.rm.them)); else { $('deNote').textContent = D.opp + ' wants a rematch!'; $('deRe').textContent = 'Accept rematch'; } } }
 }
 function beginRound(seed){
@@ -2372,7 +2407,7 @@ function beginRound(seed){
   if(!over && drops && !D.round) reset();   // a solo game in progress ends (and is recorded) first
   D.round = (D.round || 0) + 1; D.seed = seed; duelRng = seeded(seed); reset(); hinted = true;
   Object.assign(D, {phase:'count', countEnd:performance.now() + 3300, myDone:false, oppDone:false, oppFinal:null, oppLeft:false, oppB:null, oppScore:0, oppFull:false, rm:{me:0, them:0}, last:Date.now(), beep:4});
-  paused = true; $('bestLbl').textContent = 'Time'; $('best').textContent = D.mins + ':00'; $('oppBox').classList.add('show'); placeOpp(); hud();
+  paused = true; $('bestLbl').textContent = 'Time'; $('best').textContent = D.mins + ':00'; $('oppBox').classList.add('show'); document.body.classList.add('dueling'); resize(); hud();
   clearInterval(duelTick); duelTick = setInterval(duelLoop, 100);
 }
 function duelLoop(){
@@ -2416,14 +2451,14 @@ function showResults(){
 function leaveDuel(silent){
   if(!D) return; if(!silent || D.phase === 'play' || D.phase === 'count' || D.phase === 'result') NET.matchSend({k:'bye'});
   clearInterval(D.hiT); clearInterval(duelTick); NET.matchLeave(); D = null; duelRng = null;
-  $('oppBox').classList.remove('show'); $('duelEnd').classList.remove('show'); $('bestLbl').textContent = 'Best'; $('best').classList.remove('hurry'); paused = false;
+  $('oppBox').classList.remove('show'); document.body.classList.remove('dueling'); resize(); $('duelEnd').classList.remove('show'); $('bestLbl').textContent = 'Best'; $('best').classList.remove('hurry'); paused = false;
+  $('emoPick').classList.remove('show'); $('emoIn').classList.remove('show'); $('emoOut').classList.remove('show');
   if(over) reset(); hud(); capStatus();
 }
 // the opponent's jar, small, in the corner
 function placeOpp(){
-  const box = $('oppBox'); if(!box) return; const w = $('stageWrap').getBoundingClientRect(), cw = parseFloat(cv.style.width) || 0, ch = parseFloat(cv.style.height) || 0;
-  const bw = Math.round(cw*.27), left = (w.width - cw)/2 + cw - bw - 8, top = (w.height - ch)/2 + 8; box.style.left = left + 'px'; box.style.top = top + 'px'; box.style.width = bw + 'px';
-  const k = $('oppCv'); k.style.width = bw + 'px'; k.style.height = Math.round(bw*(FLOOR+20-RIM+30)/(R-L+40)) + 'px'; k.width = Math.round(bw*DPR); k.height = Math.round(parseFloat(k.style.height)*DPR);
+  const k = $('oppCv'); if(!k) return; const h = Math.max(56, Math.round(($('oppBox').getBoundingClientRect().height || 72) - 8)), bw = Math.round(h*(R-L+40)/(FLOOR+20-RIM+30));
+  k.style.height = h + 'px'; k.style.width = bw + 'px'; k.width = Math.round(bw*DPR); k.height = Math.round(h*DPR);
 }
 function drawOpp(){
   if(!D || !$('oppBox').classList.contains('show')) return; const k = $('oppCv'), c = k.getContext('2d'), s = k.width/(R-L+40);
@@ -2436,6 +2471,41 @@ function drawOpp(){
   if(D.oppDone || D.oppLeft){ c.fillStyle = 'rgba(29,68,67,.55)'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#fff'; c.font = '600 ' + (13*DPR) + 'px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(D.oppLeft ? 'Left' : 'Done', k.width/2, k.height/2); }
   $('oppName').textContent = D.opp || 'Opponent'; $('oppScore').textContent = D.oppScore;
 }
+// ---------- taunts: fruit emotes with a speech bubble, sent to the other player ----------
+const EMOTES = [
+  {f:6, mood:'cool', txt:'Is this your first time? 😎'}, {f:3, mood:'wink', txt:"I'd say good luck, but… 😉"}, {f:4, mood:'panic', txt:'WHO PUT THAT THERE?!'}, {f:5, mood:'sleepy', txt:"Wake me up when you're winning 😴"},
+  {f:8, mood:'worried', txt:'Your jar is sweating 💦'}, {f:2, mood:'ouch', txt:'That merge hurt ME to watch'}, {f:9, mood:'dizzy', txt:"I'm playing with my eyes closed"}, {f:7, mood:'spa', txt:'Me waiting for you to catch up 🧖'},
+  {f:10, mood:'brace', txt:'Fruit salad incoming 🥗'}, {f:0, mood:'cool', txt:'Your jar called. It wants a refund.'}, {f:11, mood:'worried', txt:"You're one cherry away from disaster 🍒"}, {f:1, mood:'cheer', txt:'GG (good grapes) 🍇'}];
+let emoMuted = false, emoLast = 0, emoTimers = {}; try { emoMuted = localStorage.getItem('orchard-drop-taunts') === 'off'; } catch(e){}
+function paintEmote(k, e, px){
+  k.width = k.height = Math.round(px*DPR); const c = k.getContext('2d'), i = e.f, r = RAD[i], sc = k.width/(r*2.75); c.setTransform(sc, 0, 0, sc, k.width/2, k.width/2 + r*.06*sc);
+  MOOD = 'none'; paintFruit(c, i, r); MOOD = null; const F = FRUIT[i];
+  if(e.mood === 'wink') face(c, r, 'wink', 'open', r*F.y0, F.fc); else moodFace(c, r, r*F.y0, F.fc, e.mood, .4);
+}
+function emoPlace(){   // incoming taunts appear beside the opponent's jar (or above the results), your own beside your jar
+  const box = $('oppBox'), w = $('stageWrap').getBoundingClientRect(), cw = parseFloat(cv.style.width) || 0, ch = parseFloat(cv.style.height) || 0, x0 = (w.width - cw)/2, y0 = (w.height - ch)/2;
+  const ei = $('emoIn'); ei.style.right = (x0 + 6) + 'px'; ei.style.left = 'auto'; ei.style.top = (y0 + 4) + 'px';
+  const eo = $('emoOut'); eo.style.left = (x0 + 6) + 'px'; eo.style.top = (y0 + 4) + 'px';
+}
+function emoShow(id, e, ms){
+  const el = $(id); paintEmote(el.querySelector('canvas'), e, 58); el.querySelector('.bub').textContent = e.txt; emoPlace();
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(emoTimers[id]); emoTimers[id] = setTimeout(() => el.classList.remove('show'), ms);
+}
+function emoIn(i){ const e = EMOTES[i]; if(!e || emoMuted || !D) return; emoShow('emoIn', e, 2800); tone(740, .08, 'triangle', .06, 1.2); setTimeout(() => tone(988, .1, 'triangle', .06, 1.1), 90);
+  if($('duelEnd').classList.contains('show')) note((D.opp || 'Your opponent') + ': ' + e.txt); }
+function emoSend(i){
+  if(!D || Date.now() - emoLast < 2500) return; emoLast = Date.now(); NET.matchSend({k:'emo', i}); $('emoPick').classList.remove('show');
+  if(!$('duelEnd').classList.contains('show')) emoShow('emoOut', EMOTES[i], 1800); else note('You: ' + EMOTES[i].txt);
+  tone(620, .07, 'sine', .05, 1.3); $('emoBtn').disabled = true; setTimeout(() => { $('emoBtn').disabled = false; }, 2500);
+}
+function emoPick(){
+  if(!D) return; const g = $('emoGrid'); g.textContent = '';
+  EMOTES.forEach((e, i) => { const b = document.createElement('button'), k = document.createElement('canvas'); b.type = 'button'; paintEmote(k, e, 46); b.append(k, cell('span', e.txt)); b.onclick = () => emoSend(i); g.append(b); });
+  $('emoMute').checked = emoMuted; $('emoPick').classList.add('show');
+}
+$('emoBtn').onclick = emoPick; $('deEmo').onclick = emoPick;
+$('emoPick').onclick = e => { if(e.target.id === 'emoPick') $('emoPick').classList.remove('show'); };
+$('emoMute').onchange = () => { emoMuted = $('emoMute').checked; try { localStorage.setItem('orchard-drop-taunts', emoMuted ? 'off' : 'on'); } catch(e){} if(emoMuted) $('emoIn').classList.remove('show'); };
 // buttons
 $('duelBtn').onclick = openDuel;
 for(const b of $('duelMins').children) b.onclick = () => { duelMins = +b.dataset.m; try { localStorage.setItem('orchard-drop-duelmins', duelMins); } catch(e){} duelMsg(''); renderDuel(); };
