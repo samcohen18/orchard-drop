@@ -185,6 +185,39 @@
   #spot .say{position:absolute;background:#fff;color:#26324a;font-weight:600;font-size:16px;padding:10px 14px;border-radius:14px;max-width:230px;box-shadow:0 4px 0 rgba(0,0,0,.2);pointer-events:none}
   .themeCard .tag.new{background:#d9472b}
   @media (prefers-reduced-motion:reduce){#spot .hole,#spot .arrow{animation:none}}
+  #duelBtn{padding:8px 10px;font-size:17px}
+  #best.hurry{color:#e8402e;animation:bump .5s infinite}
+  #oppBox{position:absolute;display:none;background:rgba(255,255,255,.88);border-radius:12px;padding:4px 4px 3px;box-shadow:0 3px 10px rgba(29,68,67,.25);z-index:2;pointer-events:auto}
+  #oppBox.show{display:block}
+  #oppBox canvas{display:block;border-radius:8px}
+  #oppBox .cap{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font-size:11.5px;padding:2px 3px 0;color:var(--ink)}
+  #oppBox .cap span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #oppBox .cap b{color:var(--coral);font-size:13px}
+  #oppQuit{position:absolute;left:-8px;top:-8px;width:22px;height:22px;padding:0;border-radius:50%;font-size:11px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+  .duelList li{justify-content:space-between}
+  .duelList li button{padding:5px 10px;font-size:13.5px;background:var(--coral);color:#fff;box-shadow:none}
+  .duelList li button.wait{background:var(--mint);color:var(--ink)}
+  .duelList li .wt{font-size:12.5px;color:var(--soft)}
+  .duelList li.none{color:var(--soft);font-size:14px;background:none}
+  #invite,#duelEnd{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,30,45,.55);backdrop-filter:blur(3px);z-index:24;padding:16px}
+  #invite.show,#duelEnd.show{display:flex}
+  #invite .box,#duelEnd .box{background:#fff;border-radius:24px;padding:18px 20px 16px;width:100%;max-width:340px;text-align:center;box-shadow:0 8px 0 rgba(29,68,67,.25);animation:rise .4s cubic-bezier(.2,1.4,.4,1)}
+  #invite .swords{font-size:40px;line-height:1}
+  #invite h2,#duelEnd h2{margin:6px 0 4px;font-size:23px}
+  #invite p,#duelEnd p{margin:4px 0;color:var(--soft);font-size:14.5px}
+  #invite .warn{color:#c0391b;font-size:13px;min-height:0}
+  #invite .bar{height:5px;border-radius:3px;background:#eef3f1;margin:10px 0 4px;overflow:hidden}
+  #invite .bar i{display:block;height:100%;width:100%;background:var(--coral)}
+  .row2{display:flex;gap:8px;margin-top:10px}
+  .row2 button{flex:1;background:var(--mint);box-shadow:none}
+  .row2 .go{background:var(--coral);color:#fff;box-shadow:0 3px 0 #cf4a3f}
+  .row2 button:disabled{opacity:.5}
+  #duelEnd .vs{display:flex;align-items:center;gap:8px;margin:10px 0 6px}
+  #duelEnd .vs div{flex:1;background:#f3faf7;border-radius:14px;padding:8px 6px;border:3px solid transparent;min-width:0}
+  #duelEnd .vs div.win{border-color:#f0c34e;background:#fff8df}
+  #duelEnd .vs span{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #duelEnd .vs b{font-size:28px;color:var(--coral)}
+  #duelEnd .vs em{font-style:normal;color:var(--soft);font-weight:600}
   @media (max-height:640px){h1{font-size:20px}.stat{min-height:46px}.stat b{font-size:20px}#score{font-size:24px}}
 </style>
 </head>
@@ -196,11 +229,12 @@
   </header>
   <div class="stats">
     <div class="stat"><small>Score</small><b id="score">0</b></div>
-    <div class="stat"><small>Best</small><b id="best">0</b></div>
+    <div class="stat"><small id="bestLbl">Best</small><b id="best">0</b></div>
     <div class="stat"><small>Next</small><canvas id="next" style="width:34px;height:30px"></canvas></div>
   </div>
   <div id="stageWrap">
     <canvas id="stage"></canvas>
+    <div id="oppBox"><button id="oppQuit" type="button" title="Give up" aria-label="Give up">✕</button><canvas id="oppCv"></canvas><div class="cap"><span id="oppName"></span><b id="oppScore">0</b></div></div>
     <div id="overlay"><div class="card">
       <h2 id="ovTitle">Jar's full!</h2>
       <div class="big" id="ovScore">0</div>
@@ -218,6 +252,7 @@
   <div id="bar">
     <button id="shake" title="Jostle everything in the jar">Shake<span class="n">1</span></button>
     <button id="pop" title="Tap a fruit to remove it">Pop<span class="n">1</span></button>
+    <button id="duelBtn" title="Duel another player" aria-label="Duel" style="display:none">⚔️</button>
     <div id="chainBox"><small id="chainLbl">Fruit chain</small><div id="chain"></div></div>
   </div>
   <div id="ad">
@@ -350,6 +385,15 @@
       <button class="plain" id="outBtn" type="button">Sign out</button>
     </div>
     <div id="vTheme"><h2>Choose a theme</h2><div id="themeList"></div><p class="fine">Same game, same leaderboard. Only the look changes.</p></div>
+    <div id="vDuel"><h2>⚔️ Duel</h2>
+      <p class="fine" style="margin:-4px 0 6px;font-size:14px">Play someone live, side by side. Same fruit, same clock, highest score wins.</p>
+      <h3>Match length</h3><div class="tabs" id="duelMins"><button data-m="2" type="button">2 min</button><button data-m="3" type="button">3 min</button><button data-m="5" type="button">5 min</button></div>
+      <h3>Online now</h3><ul class="lb duelList" id="duelList"></ul>
+      <button class="plain" id="duelLink" type="button" style="margin-top:10px">🔗 Challenge a friend with a link</button>
+      <div id="duelLinkBox" style="display:none;margin-top:8px"><input id="duelLinkOut" readonly aria-label="Duel link"><div style="display:flex;gap:6px"><button class="plain" id="duelCopy" type="button">Copy link</button><button class="plain" id="duelShare" type="button">Share…</button></div></div>
+      <p class="err" id="duelMsg" style="margin-top:8px"></p>
+      <p class="fine" id="duelTime"></p><p class="fine" id="duelRec"></p>
+    </div>
     <div id="vNames"><h2 id="namesTitle">Fruit chain</h2><div id="nameList"></div></div>
     <div id="vLb"><h2>Leaderboard</h2><ol id="lbList" class="lb"></ol><p class="fine" id="lbNote"></p></div>
     <div id="vDash">
@@ -363,10 +407,16 @@
       </div>
       <h3>Players</h3><div class="tw"><table id="tPlayers"></table></div>
       <h3>Last 30 days</h3><div class="tw"><table id="tDaily"></table></div>
+      <div id="dDuels" style="display:none"><h3>⚔️ Duels</h3><div class="tw"><table id="tDuels"></table></div><h3>Latest duels</h3><div class="tw"><table id="tDuelRecent"></table></div></div>
     </div>
   </div></div>
 </div>
 <div id="note" role="status"></div>
+<div id="invite" role="dialog" aria-label="Duel challenge"><div class="box"><div class="swords">⚔️</div><h2 id="invTitle"></h2><p id="invSub"></p><p class="warn" id="invWarn"></p>
+  <div class="bar"><i id="invBar"></i></div><div class="row2"><button id="invNo" type="button">Not now</button><button class="go" id="invYes" type="button">Accept</button></div></div></div>
+<div id="duelEnd" role="dialog" aria-label="Duel result"><div class="box"><h2 id="deTitle"></h2>
+  <div class="vs"><div id="deMeBox"><span id="deMe"></span><b id="deMeS"></b></div><em>vs</em><div id="deThemBox"><span id="deThem"></span><b id="deThemS"></b></div></div>
+  <p id="deNote"></p><div class="row2"><button id="deDone" type="button">Done</button><button class="go" id="deRe" type="button">⚔️ Rematch</button></div></div></div>
 <div id="news" role="dialog" aria-label="New theme"><div class="box">
   <div class="new">New</div>
   <canvas id="newsArt"></canvas>
@@ -687,7 +737,9 @@ let combo = 0, lastMerge = -9, quake = 0, lastThud = 0, drops = 0, gameStart = 0
 let save = {best:0, plays:0, day:'', streak:0};
 try { const s = JSON.parse(localStorage.getItem('orchard-drop-save')); if(s && typeof s === 'object') save = Object.assign(save, s); } catch(e){}
 const persist = () => { try { localStorage.setItem('orchard-drop-save', JSON.stringify(save)); } catch(e){} };
-const rnd = () => Math.floor(Math.random()*(SPAWN_MAX+1));
+let D = null, duelRng = null;   // the duel in progress, and its shared fruit order
+const inDuel = () => !!D && D.phase !== 'wait';
+const rnd = () => Math.floor((duelRng ? duelRng() : Math.random())*(SPAWN_MAX+1));
 const buzz = ms => { try { if(typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms); } catch(e){} };
 
 function reset(){
@@ -702,7 +754,7 @@ function reset(){
   $('overlay').classList.remove('show'); hud(); chainUI();
 }
 function hud(){
-  $('best').textContent = save.best;
+  if(!inDuel()) $('best').textContent = save.best;
   const n = $('next'); n.width = Math.round(34*DPR); n.height = Math.round(30*DPR); const c = n.getContext('2d'), px = 30*DPR; c.drawImage(ICO[nxt], (n.width-px)/2, (n.height-px)/2, px, px);
   $('shake').querySelector('.n').textContent = shakes; $('shake').disabled = !shakes || over;
   $('pop').querySelector('.n').textContent = pops; $('pop').disabled = (!pops && !popMode) || over;
@@ -741,12 +793,24 @@ function tone(f, d, type, vol, slide){
 // So every tap makes sure the sound is awake (playing one silent sample, which is what iPhones need), and coming back to the tab tries too.
 function wakeAudio(){
   if(muted) return;
-  try { if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+  try { if(navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';   // iPhone: play even with the silent switch on, like a video does
+    if(!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
     if(AC.state !== 'running') AC.resume().catch(() => {});
     if(!wakeAudio.done){ const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); src.start(0); wakeAudio.done = true; }
   } catch(e){}
 }
-for(const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wakeAudio, {capture:true, passive:true});
+let keepAlive = null;
+function silentLoop(){   // a short silent sound on repeat: on iPhones it makes the game's sound play like a video's, silent switch or not
+  if(keepAlive || muted) return;
+  try { const n = 2205, buf = new ArrayBuffer(44 + n*2), v = new DataView(buf), w = (o, str) => { for(let i=0;i<str.length;i++) v.setUint8(o+i, str.charCodeAt(i)); };
+    w(0,'RIFF'); v.setUint32(4, 36 + n*2, true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 22050, true); v.setUint32(28, 44100, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36,'data'); v.setUint32(40, n*2, true);
+    keepAlive = new Audio(URL.createObjectURL(new Blob([buf], {type:'audio/wav'}))); keepAlive.loop = true; keepAlive.setAttribute('playsinline', ''); keepAlive.volume = .01;
+    keepAlive.play().catch(() => { keepAlive = null; });
+  } catch(e){ keepAlive = null; }
+}
+const isiOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+for(const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => { wakeAudio(); if(isiOS) silentLoop(); }, {capture:true, passive:true});
+document.addEventListener('visibilitychange', () => { if(!keepAlive) return; if(document.hidden) keepAlive.pause(); else keepAlive.play().catch(() => {}); });
 document.addEventListener('visibilitychange', () => { if(!document.hidden && AC && AC.state !== 'running') AC.resume().catch(() => {}); });
 window.addEventListener('pageshow', () => { if(AC && AC.state !== 'running') AC.resume().catch(() => {}); });
 function thud(v){ if(tNow - lastThud < .07) return; lastThud = tNow; tone(150, .07, 'sine', Math.min(.09, v/7000), .6); }
@@ -857,8 +921,8 @@ function clampAim(x){ const r = RAD[cur]; return Math.max(L+r+1, Math.min(R-r-1,
 let aiming = false;
 function drop(){
   if(over || !canDrop || popMode || paused || locked) return;
-  if(checkCap()) return;
-  playedFor();
+  if(!inDuel() && checkCap()) return;   // a duel always finishes, even if the daily hour runs out mid-match
+  if(!inDuel()) playedFor();
   if(resumed){ resumed = false; clearJar(); }
   addBody(cur, aimX, HOLD_Y, 0, 40); tone(260, .08, 'sine', .07, .7);
   drops++; canDrop = false; dropAt = tNow; cur = nxt; nxt = rnd(); aimX = clampAim(aimX); hinted = true; hud();
@@ -888,8 +952,8 @@ $('shake').onclick = () => { if(!shakes || over) return; shakes--; const jolt = 
   jolt(1, 620); setTimeout(() => { if(!over && !paused) jolt(-1, 430); }, 190); setTimeout(() => { if(!over && !paused) jolt(1, 300); }, 380);   // three quick jolts, right-left-right
   danger = 0; tone(140,.25,'sawtooth',.05); buzz(30); hud(); };
 $('pop').onclick = () => { if(over) return; popAt = [-999, -999]; if(popMode) popMode = false; else if(pops) popMode = true; hud(); };
-$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '✕' : '♪'; };
-$('restart').onclick = () => { if(!locked) reset(); }; $('again').onclick = () => MOCK ? reset() : showAd();
+$('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '✕' : '♪'; if(keepAlive){ if(muted) keepAlive.pause(); else keepAlive.play().catch(() => {}); } };
+$('restart').onclick = () => { if(!locked && !inDuel()) reset(); }; $('again').onclick = () => MOCK ? reset() : showAd();
 
 
 // ---------- blender finale: when the jar fills, a lid drops on, a blade rises and everything becomes a smoothie ----------
@@ -1502,14 +1566,14 @@ function drawFujiTop(c, B, t){
 const MAT_X = 96, MAT_Y = 46, DISH_X = 326, DISH_Y = 50;
 function hashiStep(dt, t){
   const B = blend;
-  if(!B.hs){ B.hs = true; B.mogu = []; B.splash = []; B.tip = {x:W+140, y:-360, g:40}; B.next = 1.3; B.done = 0; B.job = null; }
+  if(!B.hs){ B.hs = true; B.mogu = []; B.splash = []; B.tip = {x:W+140, y:-360, g:40}; B.next = 1.3; B.ate = 0; B.job = null; }
   B.zoom = 1 - .2*easeIO(clamp01((t-.15)/.9)); B.set = easeOut3(clamp01((t-.5)/.6));
   B.mood = t < 1.3 ? 'worried' : 'panic';
   if(t > .3 && !B.clap){ B.clap = true; tone(420, .05, 'square', .07, .6); setTimeout(() => tone(420, .05, 'square', .07, .6), 150); }
   const SPD = [.95, .8, .7, .64];
-  if(!B.job && B.done < 4 && t > B.next && bodies.length > 2){ let pick = null; for(const b of bodies) if(b.r >= 21 && b.r <= 60 && (!pick || b.y - b.r < pick.y - pick.r)) pick = b;
+  if(!B.job && B.ate < 4 && t > B.next && bodies.length > 2){ let pick = null; for(const b of bodies) if(b.r >= 21 && b.r <= 60 && (!pick || b.y - b.r < pick.y - pick.r)) pick = b;
     if(!pick){ pick = bodies[0]; for(const b of bodies) if(b.y - b.r < pick.y - pick.r) pick = b; }
-    B.job = {b:pick, t0:t, s:SPD[B.done], fx:B.tip.x, fy:B.tip.y, wrap:0, soy:0, dips:0}; }
+    B.job = {b:pick, t0:t, s:SPD[B.ate], fx:B.tip.x, fy:B.tip.y, wrap:0, soy:0, dips:0}; }
   const J = B.job;
   if(J){ const b = J.b, u = (t - J.t0)/J.s, r = b.r, R2 = r*1.5, onMat = MAT_Y - R2, T = B.tip;
     if(u < .28){ const k = easeIO(u/.28); T.x = lerp(J.fx, b.x, k); T.y = lerp(J.fy, b.y, k); T.g = r*2.7; }
@@ -1525,10 +1589,10 @@ function hashiStep(dt, t){
       const n = Math.floor(ph*2 + .5); if(n > J.dips && ph > .25){ J.dips = n; J.soy = Math.min(1, J.soy + .55); tone(170, .09, 'sine', .07, .6); quake = Math.max(quake, 2);
         for(let k=0;k<12;k++){ const a = -Math.PI*Math.random(); B.splash.push({x:DISH_X+(Math.random()-.5)*30, y:DISH_Y, vx:Math.cos(a)*120, vy:Math.sin(a)*170-60, t:0}); } } }
     else if(u < 2.1){ const k = easeIO((u-1.86)/.24); b.x = lerp(DISH_X, DISH_X+70, k); b.y = lerp(DISH_Y-50, -460, k); T.x = b.x; T.y = b.y; T.g = R2*1.85; }
-    else { tone(180, .1, 'sine', .08, .6); setTimeout(() => tone(160, .1, 'sine', .08, .6), 160); B.mogu.push({x:DISH_X+20, y:-4, t:0}); B.done++; B.next = t + .02; B.job = null; B.roll = 0; } }
+    else { tone(180, .1, 'sine', .08, .6); setTimeout(() => tone(160, .1, 'sine', .08, .6), 160); B.mogu.push({x:DISH_X+20, y:-4, t:0}); B.ate++; B.next = t + .02; B.job = null; B.roll = 0; } }
   for(const m of B.mogu) m.t += dt;
   for(const s of B.splash){ s.t += dt; s.vy += 900*dt; s.x += s.vx*dt; s.y += s.vy*dt; } B.splash = B.splash.filter(s => s.t < .6);
-  if(B.done >= 4 && !B.fin){ B.fin = true; B.finT = t; tone(85, .55, 'sawtooth', .06, .6); [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .4, 'triangle', .06, 1), 350+i*120)); }
+  if(B.ate >= 4 && !B.fin){ B.fin = true; B.finT = t; tone(85, .55, 'sawtooth', .06, .6); [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .4, 'triangle', .06, 1), 350+i*120)); }
   if(B.fin) B.mood = 'worried';
   runPhysics(B, dt);
 }
@@ -1571,7 +1635,7 @@ function drawHashiTop(c, B, t){
   c.fillStyle = '#3a1a0c'; for(const s of B.splash){ c.beginPath(); c.arc(s.x, s.y, 2.6, 0, 7); c.fill(); }
   const J = B.job;
   if(J && J.up) drawMaki(c, J.b, t, J.wrap, J.soy, J.dips ? 'ouch' : J.wrap > 0 && J.wrap < 1 ? 'dizzy' : 'panic');
-  if(J || (B.tip && B.done < 4)) drawChopsticks(c, B.tip.x, B.tip.y, B.tip.g);
+  if(J || (B.tip && B.ate < 4)) drawChopsticks(c, B.tip.x, B.tip.y, B.tip.g);
   for(const m of B.mogu) if(m.t < 1.2) label('もぐもぐ', m.x, m.y - m.t*30, 34, '#d9472b', 1 - m.t/1.2, 1);
   const a = t < 1.8 ? clamp01((t-.3)*4)*clamp01((1.8-t)*4) : 0; if(a > 0){ label('いただきます', CX, -118, 46, '#d9472b', a, 1); label('Itadakimasu!', CX, -74, 24, '#26324a', a, 1); }
   if(B.fin){ const b = clamp01((t-B.finT)*3); label('ごちそうさま', CX, -118, 46, '#d9472b', b, 1); label('Gochisōsama!', CX, -74, 24, '#26324a', b, 1); }
@@ -1845,6 +1909,7 @@ function drawBlendTop(c){
 }
 
 function endGame(){
+  if(D && D.phase === 'play'){ myFinish('full'); return; }   // in a duel a full jar just stops your clock
   over = true; popMode = false; clearJar(); resumed = false;
   const today = new Date(); const key = d => d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
   const y = new Date(today.getTime() - 864e5);
@@ -1873,6 +1938,7 @@ const CAP_LINES = ["You've been mainlining fruit for a full hour. The jar is cut
   "Sixty minutes of fruit. Your dealer (the jar) says no more until tomorrow."];
 let capWarn = Infinity;   // the lowest warning already given: 10 minutes, then 2 minutes
 function checkCap(){
+  if(D && (D.phase === 'play' || D.phase === 'count')) return locked;
   if(!locked && cap.applies){ const left = cap.limit - cap.base - active;
     if(left <= 0) lockOut();
     else if(left > 600) capWarn = Infinity;
@@ -2076,7 +2142,7 @@ function ovBoard(j){
   }).catch(() => {});
 }
 function view(id){
-  for(const v of ['vAuth','vMe','vLb','vDash','vTheme','vNames']) $(v).style.display = v === id ? 'block' : 'none';
+  for(const v of ['vAuth','vMe','vLb','vDash','vTheme','vNames','vDuel']) $(v).style.display = v === id ? 'block' : 'none';
   $('sheet').classList.toggle('wide', id === 'vDash'); $('modal').classList.add('show');
   if(id === 'vAuth'){ $('aErr').textContent = ''; setTimeout(() => { try { $('aName').focus(); } catch(e){} }, 50); }
   if(id === 'vMe' || id === 'vAuth') showTimeLeft();
@@ -2127,6 +2193,11 @@ function loadDash(){
     table($('tDaily'), [['Day'],['Games',1],['Devices',1],['Signed-in players',1],['Time played',1],['Avg score',1]],
       d.daily.map(x => [day(x.day + 'T12:00:00'), x.games_played, x.devices, x.signed_in_players, mins(x.minutes_played), x.avg_score]));
   }).catch(e => { $('dErr').textContent = e.message; $('dWhen').textContent = 'Not updated'; }).finally(() => { $('dRefresh').disabled = false; });
+  rpc('od_admin_duels', {p_token: me ? me.token : ''}).then(d => {   // only once duels.sql has been run; until then the section stays hidden
+    if(!d || !d.players || !d.players.length){ $('dDuels').style.display = 'none'; return; } $('dDuels').style.display = 'block';
+    table($('tDuels'), [['Player'],['Duels',1],['Won',1],['Lost',1],['Drawn',1],['Last duel']], d.players.map(x => [x.name, x.played, x.won, x.lost, x.drawn, day(x.last_duel)]));
+    table($('tDuelRecent'), [['Player'],['Result'],['Score',1],['Opponent'],['Length',1],['When']], d.recent.map(x => [x.name, x.result === 'won' ? 'Won' : x.result === 'lost' ? 'Lost' : 'Draw', x.my_score + '–' + x.their_score, x.opponent, x.minutes + ' min', day(x.played_at)]));
+  }).catch(() => { $('dDuels').style.display = 'none'; });
 }
 $('dRefresh').onclick = loadDash;
 $('gMake').onclick = () => {
@@ -2148,7 +2219,7 @@ $('aForm').addEventListener('submit', e => {
   $('aGo').disabled = true; $('aErr').textContent = '';
   rpc(authMode === 'in' ? 'od_login' : 'od_register', {p_name: name, p_password: pass}).then(j => {
     if(!j || j.error || !j.token){ $('aErr').textContent = (j && j.error) || 'Something went wrong. Try again.'; return; }
-    setMe({name: j.name, token: j.token, best: j.best || 0, admin: !!j.admin}); $('aPass').value = ''; closeModal(); capStatus();
+    setMe({name: j.name, token: j.token, best: j.best || 0, admin: !!j.admin}); $('aPass').value = ''; closeModal(); capStatus(); duelUI();
     if(over && score > 0 && !posted) rpc('od_post_score', {p_token: me.token, p_score: score}).then(showPosted).catch(() => {});
   }).catch(err => { $('aErr').textContent = err.message; }).finally(() => { $('aGo').disabled = false; });
 });
@@ -2156,12 +2227,229 @@ $('acct').onclick = () => view(me ? 'vMe' : 'vAuth');
 $('capLb').onclick = () => view('vLb'); $('capAcct').onclick = () => view(me ? 'vMe' : 'vAuth');
 $('lbBtn').onclick = () => view('vLb');
 $('dashBtn').onclick = () => view('vDash');
-$('outBtn').onclick = () => { const t = me && me.token; setMe(null); closeModal(); capStatus(); if(t) rpc('od_logout', {p_token: t}).catch(() => {}); };
+$('outBtn').onclick = () => { const t = me && me.token; setMe(null); closeModal(); capStatus(); duelUI(); if(t) rpc('od_logout', {p_token: t}).catch(() => {}); };
 $('mClose').onclick = closeModal;
 $('modal').addEventListener('pointerdown', e => { if(e.target === $('modal')) closeModal(); });
 if(!ONLINE && !MOCK) window.addEventListener('pagehide', e => { if(!e.persisted && !over && drops && !locked) report(false); });
 if(ONLINE){ $('acct').style.display = ''; $('lbBtn').style.display = ''; setMe(me);
   window.addEventListener('pagehide', e => { if(!e.persisted && !over && drops && !locked) report(false); }); }
+
+// ---------- head-to-head duels: same fruit, same clock, the other player's jar live in the corner ----------
+// Live play uses Supabase Realtime (loaded only when needed); the demo page passes messages between two frames instead.
+const DEMO_AS = (typeof window !== 'undefined' && window.ORCHARD_DUEL_DEMO) || '';
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+let duelMins = 3; try { duelMins = [2, 3, 5].indexOf(+localStorage.getItem('orchard-drop-duelmins')) >= 0 ? +localStorage.getItem('orchard-drop-duelmins') : 3; } catch(e){}
+let lobbyReady = false, lobbyErr = false;
+let lobbyOn = false, onlineNow = [], pending = null, incoming = null, guestName = '', duelTick = 0;
+const duelName = () => DEMO_AS || (me ? me.name : guestName);
+const duelAvailable = () => !!(DEMO_AS || (ONLINE && me));
+const rid = () => Math.random().toString(36).slice(2, 10);
+function seeded(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const NET = DEMO_AS ? (() => {   // demo: messages go via the page that holds both phones
+  const subs = {}, seen = {}; let hb = 0;
+  window.addEventListener('message', e => { const d = e.data; if(!d || !d.od || !subs[d.ch]) return; subs[d.ch](d.p); });
+  const post = (ch, p) => { try { window.parent.postMessage({od:1, ch, p}, '*'); } catch(e){} };
+  return {
+    lobbyJoin(name, onList, onMsg){ const list = () => onList(Object.keys(seen).filter(n => Date.now() - seen[n] < 4500));
+      subs.lobby = p => { if(p.k === 'here'){ const fresh = !seen[p.name]; seen[p.name] = Date.now(); list(); if(fresh) post('lobby', {k:'here', name}); } else onMsg(p); };
+      lobbyReady = true; post('lobby', {k:'here', name}); hb = setInterval(() => { post('lobby', {k:'here', name}); list(); }, 1500); return Promise.resolve(); },
+    lobbyLeave(){ clearInterval(hb); delete subs.lobby; }, lobbySend(p){ post('lobby', p); },
+    matchJoin(id, onMsg){ this.mch = 'm-' + id; subs[this.mch] = onMsg; return Promise.resolve(); },
+    matchSend(p){ if(this.mch) post(this.mch, p); }, matchLeave(){ if(this.mch){ delete subs[this.mch]; this.mch = null; } }
+  }; })() : (() => {   // live: Supabase Realtime broadcast and presence
+  let sb = null, lobby = null, match = null;
+  const load = () => sb ? Promise.resolve(sb) : new Promise((res, rej) => { if(window.supabase) return res();
+      const s = document.createElement('script'); s.src = SB_LIB; s.onload = res; s.onerror = () => rej(new Error('lib')); document.head.append(s); })
+    .then(() => sb = sb || window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false, autoRefreshToken:false}, realtime:{params:{eventsPerSecond:20}}}));
+  return {
+    lobbyJoin(name, onList, onMsg){ return load().then(c => { lobby = c.channel('od-lobby', {config:{presence:{key:name}, broadcast:{self:false}}});
+      lobby.on('presence', {event:'sync'}, () => onList(Object.keys(lobby.presenceState())));
+      lobby.on('broadcast', {event:'m'}, ({payload}) => onMsg(payload));
+      lobby.subscribe(st => { if(st === 'SUBSCRIBED'){ lobbyReady = true; lobbyErr = false; lobby.track({at:Date.now()}); } else if(st === 'CHANNEL_ERROR' || st === 'TIMED_OUT'){ lobbyReady = false; lobbyErr = true; }
+        if($('vDuel').style.display === 'block') renderDuel(); }); }); },
+    lobbyLeave(){ if(lobby && sb){ sb.removeChannel(lobby); lobby = null; } }, lobbySend(p){ if(lobby) lobby.send({type:'broadcast', event:'m', payload:p}); },
+    matchJoin(id, onMsg){ return load().then(c => new Promise((res, rej) => { match = c.channel('od-m-' + id, {config:{broadcast:{self:false}}});
+      match.on('broadcast', {event:'m'}, ({payload}) => onMsg(payload));
+      const to = setTimeout(() => rej(new Error('timeout')), 12000); match.subscribe(st => { if(st === 'SUBSCRIBED'){ clearTimeout(to); res(); } else if(st === 'CHANNEL_ERROR'){ clearTimeout(to); rej(new Error('channel')); } }); })); },
+    matchSend(p){ if(match) match.send({type:'broadcast', event:'m', payload:p}); }, matchLeave(){ if(match && sb){ sb.removeChannel(match); match = null; } }
+  }; })();
+
+function lobbyConnect(){
+  if(lobbyOn || !duelAvailable()) return; lobbyOn = true; const name = duelName();
+  lobbyErr = false; NET.lobbyJoin(name, list => { onlineNow = list.filter(n => n !== name).sort((a, b) => a.localeCompare(b)); if($('vDuel').style.display === 'block' && $('modal').classList.contains('show')) renderDuel(); }, onLobbyMsg).catch(() => { lobbyOn = false; lobbyErr = true; if($('vDuel').style.display === 'block') renderDuel(); });
+}
+function lobbyDisconnect(){ if(!lobbyOn) return; NET.lobbyLeave(); lobbyOn = false; lobbyReady = false; onlineNow = []; }
+function duelLeft(){ return MOCK || !cap.applies ? 1e9 : cap.limit - cap.base - active; }
+function enoughTime(mins){ return !locked && duelLeft() >= mins*60; }
+const minsTxt = m => m + '-minute';
+function duelMsg(t){ $('duelMsg').textContent = t || ''; }
+function onLobbyMsg(p){
+  const name = duelName(); if(!p || p.to !== name) return;
+  if(p.k === 'invite'){
+    if(D || incoming) return NET.lobbySend({k:'reply', to:p.from, from:name, id:p.id, ok:false, why:'busy'});
+    if(!enoughTime(p.mins)) return NET.lobbySend({k:'reply', to:p.from, from:name, id:p.id, ok:false, why:'time'});
+    showInvite(p);
+  } else if(p.k === 'reply' && pending && p.id === pending.id){
+    clearTimeout(pending.timer); const pd = pending; pending = null;
+    if(p.ok) startMatch({id:pd.id, seed:pd.seed, mins:pd.mins, opp:p.from, host:true});
+    else { duelMsg(p.why === 'time' ? p.from + " doesn't have enough play time left today." : p.why === 'busy' ? p.from + ' is busy in another duel.' : p.from + ' said no this time.'); renderDuel(); }
+  } else if(p.k === 'cancel' && incoming && p.id === incoming.id){ hideInvite(); note(p.from + ' withdrew the challenge.'); }
+}
+function challenge(to){
+  if(!enoughTime(duelMins)){ duelMsg('You need ' + duelMins + ' minutes of play time left today for a ' + minsTxt(duelMins) + ' duel.'); return; }
+  if(pending) cancelPending();
+  const pd = pending = {id:rid(), seed:(Math.random()*4294967296)>>>0, mins:duelMins, who:to}; NET.lobbySend({k:'invite', to, from:duelName(), id:pd.id, seed:pd.seed, mins:duelMins});
+  pd.timer = setTimeout(() => { if(pending === pd){ cancelPending(); duelMsg('No answer from ' + to + '. Try again, or send a link.'); renderDuel(); } }, 30000);
+  duelMsg(''); renderDuel();
+}
+function cancelPending(){ if(!pending) return; clearTimeout(pending.timer); NET.lobbySend({k:'cancel', to:pending.who, from:duelName(), id:pending.id}); pending = null; }
+function renderDuel(){
+  for(const b of $('duelMins').children) b.classList.toggle('on', +b.dataset.m === duelMins);
+  const list = $('duelList'); list.textContent = '';
+  if(!onlineNow.length){ const li = document.createElement('li'); li.className = 'none'; li.textContent = lobbyErr ? "Can't reach the duel server right now. Check your connection, or try again in a minute." : !lobbyReady ? 'Connecting…' : 'Nobody else is online right now. Send a link instead!'; list.append(li); }
+  for(const n of onlineNow){ const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button';
+    const waiting = pending && pending.who === n; b.textContent = waiting ? 'Cancel' : '⚔️ Challenge'; b.className = waiting ? 'wait' : '';
+    b.onclick = () => { if(waiting){ cancelPending(); duelMsg(''); } else challenge(n); renderDuel(); };
+    li.append(cell('span', n, 'nm')); if(waiting) li.append(cell('span', 'waiting…', 'wt')); li.append(b); list.append(li); }
+  const left = duelLeft(); $('duelTime').textContent = left > 1e8 ? '' : '⏳ ' + Math.max(0, Math.ceil(left/60)) + ' min of play left today';
+}
+function openDuel(){ if(!duelAvailable()) return; if(lobbyErr){ lobbyDisconnect(); } lobbyConnect(); duelMsg(''); $('duelLinkBox').style.display = 'none'; view('vDuel'); renderDuel(); loadRecord(); }
+function loadRecord(){ $('duelRec').textContent = ''; if(!ONLINE || !me) return;
+  rpc('od_duel_record', {p_name: me.name}).then(r => { if(r && r.played) $('duelRec').textContent = 'Your duels: ' + r.won + ' won · ' + r.lost + ' lost' + (r.drawn ? ' · ' + r.drawn + ' drawn' : ''); }).catch(() => {}); }
+// challenge links: for a friend who isn't online yet
+function makeLink(){
+  if(!enoughTime(duelMins)){ duelMsg('You need ' + duelMins + ' minutes of play time left today for a ' + minsTxt(duelMins) + ' duel.'); return; }
+  const id = rid(), seed = (Math.random()*4294967296)>>>0, link = location.origin + location.pathname + '#duel=' + [id, duelMins, seed, encodeURIComponent(duelName())].join('.');
+  $('duelLinkOut').value = link; $('duelLinkBox').style.display = 'block'; $('duelShare').style.display = navigator.share ? '' : 'none';
+  duelMsg('Waiting for your friend to open the link… You can keep playing; the duel starts when they join.');
+  startMatch({id, seed, mins:duelMins, opp:null, host:true, link:true});
+}
+function duelFromHash(){
+  const m = /[#&]duel=([^&]+)/.exec(location.hash); if(!m) return; try { history.replaceState(null, '', location.pathname); } catch(e){}
+  const [id, mins, seed, from] = m[1].split('.'); const who = decodeURIComponent(from || 'A friend');
+  if(!id || [2, 3, 5].indexOf(+mins) < 0) return note("That duel link isn't valid.");
+  if(!ONLINE && !DEMO_AS) return note('Duels need the online version of the game.');
+  if(!me && !DEMO_AS) guestName = 'Guest ' + Math.floor(100 + Math.random()*900);
+  if(who === duelName()) return note("That's your own duel link. Send it to a friend!");
+  if(!enoughTime(+mins)) return note("You don't have " + mins + ' minutes of play time left today for this duel.');
+  showInvite({id, seed:+seed, mins:+mins, from:who, link:true});
+}
+// the challenge popup
+let invTimer = 0;
+function showInvite(p){
+  incoming = p; $('invTitle').textContent = p.from + ' challenges you!'; $('invSub').textContent = 'A ' + minsTxt(p.mins) + ' duel. Same fruit, same clock, highest score wins.';
+  $('invWarn').textContent = !over && drops ? 'Your current game will end.' : ''; $('invite').classList.add('show'); tone(523, .15, 'triangle', .08, 1); setTimeout(() => tone(784, .2, 'triangle', .08, 1), 140);
+  const bar = $('invBar'); bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = 'width 30s linear'; bar.style.width = '0%';
+  clearTimeout(invTimer); invTimer = setTimeout(() => { if(incoming === p) answerInvite(false); }, 30000);
+}
+function hideInvite(){ incoming = null; clearTimeout(invTimer); $('invite').classList.remove('show'); }
+function answerInvite(ok){
+  const p = incoming; if(!p) return; hideInvite();
+  if(!p.link) NET.lobbySend({k:'reply', to:p.from, from:duelName(), id:p.id, ok});
+  if(ok) startMatch({id:p.id, seed:p.seed, mins:p.mins, opp:p.from, host:false, link:p.link});
+}
+// ---------- the match ----------
+async function startMatch(o){
+  if(D) leaveDuel(true);
+  if(!o.link || !o.host) closeModal();
+  D = {id:o.id, seed:o.seed, mins:o.mins, opp:o.opp, host:o.host, link:!!o.link, phase:'wait', seenHi:false, last:Date.now(), t0:Date.now(), oppB:null, oppScore:0, oppFull:false, myDone:false, oppDone:false, oppFinal:null, oppLeft:false, rm:{me:0, them:0}, sent:0};
+  const mine = D;
+  try { await NET.matchJoin(o.id, onMatchMsg); } catch(e){ if(D === mine){ D = null; note("Couldn't connect to the duel. Check your connection and try again."); } return; }
+  if(D !== mine) return;
+  const hi = () => NET.matchSend({k:'hi', name:duelName()}); hi();
+  D.hiT = setInterval(() => { if(!D || D.seenHi) return; hi(); if(!D.link && Date.now() - D.t0 > 20000){ leaveDuel(true); note('The duel didn\'t connect. Try again.'); } else if(D.link && Date.now() - D.t0 > 30*60000){ leaveDuel(true); } }, 1000);
+}
+function onMatchMsg(p){
+  if(!D || !p) return; D.last = Date.now();
+  if(p.k === 'hi'){ if(!D.opp) D.opp = p.name; if(!D.seenHi){ D.seenHi = true; clearInterval(D.hiT); NET.matchSend({k:'hi', name:duelName()}); beginRound(D.seed); } }
+  else if(p.k === 's'){ D.oppB = p.b; D.oppScore = p.sc; D.oppFull = !!p.f; }
+  else if(p.k === 'done'){ D.oppDone = true; D.oppFinal = p.sc; D.oppScore = p.sc; maybeFinish(); }
+  else if(p.k === 'bye'){ if(D.phase === 'play' || D.phase === 'count'){ D.oppLeft = true; myFinish('oppleft'); } else if(D.phase === 'result'){ D.oppGone = true; $('deRe').disabled = true; $('deNote').textContent = D.opp + ' has left.'; } }
+  else if(p.k === 'rematch'){ D.rm.them = p.seed >>> 0; if(D.phase === 'result'){ if(D.rm.me) beginRound(Math.max(D.rm.me, D.rm.them)); else { $('deNote').textContent = D.opp + ' wants a rematch!'; $('deRe').textContent = 'Accept rematch'; } } }
+}
+function beginRound(seed){
+  if(!D) return; $('duelEnd').classList.remove('show'); closeModal();
+  if(!over && drops && !D.round) reset();   // a solo game in progress ends (and is recorded) first
+  D.round = (D.round || 0) + 1; D.seed = seed; duelRng = seeded(seed); reset(); hinted = true;
+  Object.assign(D, {phase:'count', countEnd:performance.now() + 3300, myDone:false, oppDone:false, oppFinal:null, oppLeft:false, oppB:null, oppScore:0, oppFull:false, rm:{me:0, them:0}, last:Date.now(), beep:4});
+  paused = true; $('bestLbl').textContent = 'Time'; $('best').textContent = D.mins + ':00'; $('oppBox').classList.add('show'); placeOpp(); hud();
+  clearInterval(duelTick); duelTick = setInterval(duelLoop, 100);
+}
+function duelLoop(){
+  if(!D) return; const now = performance.now();
+  if(D.phase === 'count'){ const n = Math.ceil((D.countEnd - now)/1000); if(n !== D.beep && n >= 0){ D.beep = n; tone(n ? 660 : 990, n ? .12 : .3, 'triangle', .08, 1); }
+    if(now >= D.countEnd){ D.phase = 'play'; D.endsAt = now + D.mins*60000; D.goAt = now; paused = false; D.last = Date.now(); } }
+  if(D.phase === 'play'){ const left = Math.max(0, D.endsAt - now), s = Math.ceil(left/1000);
+    $('best').textContent = Math.floor(s/60) + ':' + String(s % 60).padStart(2, '0'); $('best').classList.toggle('hurry', s <= 10);
+    if(s <= 10 && s !== D.tickS && s > 0){ D.tickS = s; tone(880, .05, 'square', .03, 1); }
+    if(!D.myDone && Date.now() - D.sent > 190){ D.sent = Date.now(); NET.matchSend({k:'s', sc:score, f:0, b:bodies.map(b => [b.t, Math.round(b.x), Math.round(b.y), Math.round(b.a*10)/10])}); }
+    if(!D.myDone && left <= 0) myFinish('time');
+    if(!D.oppDone && !D.oppLeft && Date.now() - D.last > 12000){ D.oppLeft = true; myFinish('oppleft'); }
+    if(D.myDone) maybeFinish(); }
+  drawOpp();
+}
+function myFinish(why){
+  if(!D || D.myDone) return; D.myDone = true; D.why = why; D.myScore = score; over = true; popMode = false; aiming = false; hud();
+  if(why !== 'oppleft'){ const send = () => NET.matchSend({k:'done', sc:score}); send(); setTimeout(send, 400); setTimeout(send, 1500); }
+  if(why === 'full'){ banner = {txt:'Jar full! Waiting for ' + (D.opp || 'them') + '…', t:0, c:'#ff6b5e'}; tone(300, .4, 'triangle', .1, .6); }
+  if(why === 'quit'){ NET.matchSend({k:'bye'}); }
+  D.waitUntil = (D.endsAt || performance.now()) + 6000; maybeFinish();
+}
+function maybeFinish(){
+  if(!D || !D.myDone || D.phase !== 'play') return;
+  if(D.oppDone || D.oppLeft || D.why === 'quit' || performance.now() > D.waitUntil) showResults();
+}
+function showResults(){
+  D.phase = 'result'; $('best').classList.remove('hurry');
+  const mine = D.myScore, theirs = D.oppFinal !== null ? D.oppFinal : D.oppScore;
+  const res = D.why === 'quit' ? 'lost' : D.oppLeft ? 'won' : mine > theirs ? 'won' : mine < theirs ? 'lost' : 'drawn';
+  $('deTitle').textContent = res === 'won' ? 'You win! 🏆' : res === 'lost' ? 'You lose' : "It's a draw!";
+  $('deMe').textContent = duelName(); $('deMeS').textContent = mine; $('deThem').textContent = D.opp || 'Opponent'; $('deThemS').textContent = theirs;
+  $('deMeBox').classList.toggle('win', res === 'won'); $('deThemBox').classList.toggle('win', res === 'lost');
+  $('deNote').textContent = D.why === 'quit' ? 'You left the duel.' : D.oppLeft ? (D.opp || 'Your opponent') + ' left the duel.' : D.why === 'full' ? 'Your jar filled up before the time ran out.' : '';
+  $('deRe').disabled = D.oppLeft || D.why === 'quit'; $('deRe').textContent = '⚔️ Rematch';
+  $('duelEnd').classList.add('show');
+  if(res === 'won'){ [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .3, 'triangle', .08, 1), i*110)); } else if(res === 'lost') tone(260, .6, 'triangle', .08, .7);
+  report(true).catch(() => {});   // counts as a game played (time, leaderboard best)
+  if(ONLINE && me) rpc('od_duel_result', {p_token:me.token, p_match:D.id + ':' + D.round, p_opponent:D.opp || '', p_mine:mine, p_theirs:theirs, p_minutes:D.mins, p_result:res}).catch(() => {});
+}
+function leaveDuel(silent){
+  if(!D) return; if(!silent || D.phase === 'play' || D.phase === 'count' || D.phase === 'result') NET.matchSend({k:'bye'});
+  clearInterval(D.hiT); clearInterval(duelTick); NET.matchLeave(); D = null; duelRng = null;
+  $('oppBox').classList.remove('show'); $('duelEnd').classList.remove('show'); $('bestLbl').textContent = 'Best'; $('best').classList.remove('hurry'); paused = false;
+  if(over) reset(); hud(); capStatus();
+}
+// the opponent's jar, small, in the corner
+function placeOpp(){
+  const box = $('oppBox'); if(!box) return; const w = $('stageWrap').getBoundingClientRect(), cw = parseFloat(cv.style.width) || 0, ch = parseFloat(cv.style.height) || 0;
+  const bw = Math.round(cw*.27), left = (w.width - cw)/2 + cw - bw - 8, top = (w.height - ch)/2 + 8; box.style.left = left + 'px'; box.style.top = top + 'px'; box.style.width = bw + 'px';
+  const k = $('oppCv'); k.style.width = bw + 'px'; k.style.height = Math.round(bw*(FLOOR+20-RIM+30)/(R-L+40)) + 'px'; k.width = Math.round(bw*DPR); k.height = Math.round(parseFloat(k.style.height)*DPR);
+}
+function drawOpp(){
+  if(!D || !$('oppBox').classList.contains('show')) return; const k = $('oppCv'), c = k.getContext('2d'), s = k.width/(R-L+40);
+  c.setTransform(1,0,0,1,0,0); c.clearRect(0, 0, k.width, k.height); c.setTransform(s, 0, 0, s, -(L-20)*s, -(RIM-30)*s);
+  c.fillStyle = 'rgba(235,250,250,.92)'; rr(c, L-8, RIM+6, R-L+16, 612-RIM-6, 4, 26); c.fill(); c.strokeStyle = 'rgba(120,180,185,.9)'; c.lineWidth = 5; c.stroke();
+  c.setLineDash([10, 9]); c.strokeStyle = 'rgba(255,100,80,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(L+8, LINE); c.lineTo(R-8, LINE); c.stroke(); c.setLineDash([]);
+  if(D.oppB) for(const q of D.oppB){ const t = q[0]; if(!(t >= 0 && t <= MAX)) continue; const z = RAD[t]*BOX; c.save(); c.translate(q[1], q[2]); c.rotate(q[3] || 0); c.drawImage(ICO[t], -z/2, -z/2, z, z); c.restore(); }
+  c.setTransform(1,0,0,1,0,0);
+  if(!D.oppB && D.phase !== 'result'){ c.fillStyle = 'rgba(29,68,67,.6)'; c.font = (12*DPR) + 'px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(D.seenHi ? 'Ready…' : 'Waiting…', k.width/2, k.height/2); }
+  if(D.oppDone || D.oppLeft){ c.fillStyle = 'rgba(29,68,67,.55)'; c.fillRect(0, 0, k.width, k.height); c.fillStyle = '#fff'; c.font = '600 ' + (13*DPR) + 'px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(D.oppLeft ? 'Left' : 'Done', k.width/2, k.height/2); }
+  $('oppName').textContent = D.opp || 'Opponent'; $('oppScore').textContent = D.oppScore;
+}
+// buttons
+$('duelBtn').onclick = openDuel;
+for(const b of $('duelMins').children) b.onclick = () => { duelMins = +b.dataset.m; try { localStorage.setItem('orchard-drop-duelmins', duelMins); } catch(e){} duelMsg(''); renderDuel(); };
+$('duelLink').onclick = makeLink;
+$('duelCopy').onclick = () => { const o = $('duelLinkOut'); const done = () => { $('duelCopy').textContent = 'Copied ✓'; setTimeout(() => { $('duelCopy').textContent = 'Copy link'; }, 1600); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.value).then(done, () => o.select()); else { o.select(); try { document.execCommand('copy'); done(); } catch(e){} } };
+$('duelShare').onclick = () => { navigator.share({title:'Orchard Drop duel', text:duelName() + ' challenges you to an Orchard Drop duel!', url:$('duelLinkOut').value}).catch(() => {}); };
+$('invYes').onclick = () => answerInvite(true); $('invNo').onclick = () => answerInvite(false);
+$('deRe').onclick = () => { if(!D || D.oppLeft || D.oppGone) return; D.rm.me = (Math.random()*4294967296)>>>0; NET.matchSend({k:'rematch', seed:D.rm.me});
+  if(D.rm.them) beginRound(Math.max(D.rm.me, D.rm.them)); else { $('deRe').disabled = true; $('deNote').textContent = 'Waiting for ' + (D.opp || 'them') + ' to accept…'; } };
+$('deDone').onclick = () => leaveDuel(false);
+let quitArm = 0; $('oppQuit').onclick = () => { if(!D || D.phase !== 'play') return; if(Date.now() - quitArm < 2500){ myFinish('quit'); } else { quitArm = Date.now(); note('Tap ✕ again to give up this duel.'); } };
+window.addEventListener('pagehide', () => { if(D) NET.matchSend({k:'bye'}); });
+if(DEMO_AS) window.__duel = () => D;   // demo page only: lets the test speed up the clock
 
 // ---------- render ----------
 let bg = null;
@@ -2259,6 +2547,7 @@ function resize(){
   cv.width = Math.round(W*s*DPR); cv.height = Math.round(H*s*DPR); buildBg();
   const o = $('overlay').style, cw = Math.floor(W*s), ch = Math.floor(H*s);
   o.inset = 'auto'; o.width = cw+'px'; o.height = ch+'px'; o.left = Math.round((w.width-cw)/2)+'px'; o.top = Math.round((w.height-ch)/2)+'px';
+  placeOpp();
 }
 function label(txt, x, y, size, fill, alpha, sc){
   ctx.save(); ctx.translate(x, y); if(sc) ctx.scale(sc, sc); ctx.globalAlpha = alpha; ctx.font = '700 '+size+'px Fredoka, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2305,6 +2594,8 @@ function render(){
   ctx.globalAlpha = 1;
   for(const f of floats) label(f.txt, f.x, f.y-Math.max(0, f.t)*50, f.size || 22, f.col || '#1d4443', Math.max(0, Math.min(1, 1-f.t/.9)));
   if(banner){ const k = banner.t, sc = k < .15 ? .6+k/.15*.5 : k < .25 ? 1.1-(k-.15) : 1, al = k > 1 ? Math.max(0, 1-(k-1)/.3) : 1; label(banner.txt, W/2, LINE+56, 30, banner.c, al, sc); if(banner.sub) label(banner.sub, W/2, LINE+90, 18, '#26324a', al, sc); }
+  if(D && D.phase === 'count'){ const n = Math.ceil((D.countEnd - performance.now())/1000); label('vs ' + (D.opp || ''), W/2, 250, 26, '#1d4443', 1, 1); if(n > 0 && n <= 3) label(String(n), W/2, 340, 110, '#ff6b5e', 1, 1 + ((D.countEnd - performance.now())/1000 % 1)*.25); }
+  if(D && D.goAt && performance.now() - D.goAt < 700) label('GO!', W/2, 340, 100, '#2f9e44', 1 - (performance.now() - D.goAt)/700, 1);
   if(popMode) label('Tap a fruit to pop it', W/2, 30, 20, '#ff6b5e', 1);
   else if(!hinted) label('Drag to aim · release to drop', W/2, 26, 17, '#5b8582', .6+.4*Math.sin(tNow*3));
 }
@@ -2435,7 +2726,9 @@ const hadJar = restoreJar();   // a game frozen at the limit comes back, behind 
 giftRedeem(); capStatus();   // check today's play time once everything is drawn and ready
 if(hadJar && !locked) welcomeBack();
 window.addEventListener('hashchange', () => { giftRedeem(); capStatus(); });
-setTimeout(maybeNews, 900);   // the one-time announcement of the Japanese theme
+setTimeout(maybeNews, 900);
+function duelUI(){ $('duelBtn').style.display = duelAvailable() ? '' : 'none'; lobbyDisconnect(); if(duelAvailable()) lobbyConnect(); }
+duelUI(); duelFromHash(); window.addEventListener('hashchange', duelFromHash);   // the one-time announcement of the Japanese theme
 })();
 </script>
 </body>
